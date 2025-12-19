@@ -44,6 +44,17 @@ extern void hyphaip_test_TransmitOneFrame(void);
 extern void hyphaip_test_TransmitReceiveLocalhost(void);
 extern void hyphaip_test_ReceiveOneLargeFrame(void);
 extern void hyphaip_test_TransmitOneLargeFrame(void);
+// Minor tests: Helper functions and edge cases
+extern void hyphaip_test_ValueToIPv4Address(void);
+extern void hyphaip_test_IPv4AddressToValueRoundTrip(void);
+extern void hyphaip_test_SpanEdgeCases(void);
+extern void hyphaip_test_ArpTableMissingEntries(void);
+extern void hyphaip_test_ArpTableMultipleEntries(void);
+extern void hyphaip_test_EthernetAddressChecks(void);
+extern void hyphaip_test_IPAddressChecks(void);
+extern void hyphaip_test_NetworkCalculations(void);
+extern void hyphaip_test_StatisticsValidation(void);
+extern void hyphaip_test_MulticastConversionEdgeCases(void);
 
 int main(void) {
     UNITY_BEGIN();
@@ -79,6 +90,18 @@ int main(void) {
     RUN_TEST(hyphaip_test_TransmitReceiveLocalhost);
     // RUN_TEST(hyphaip_test_ReceiveOneLargeFrame);
     // RUN_TEST(hyphaip_test_TransmitOneLargeFrame);
+
+    // Minor tests: Helper functions and edge cases
+    RUN_TEST(hyphaip_test_ValueToIPv4Address);
+    RUN_TEST(hyphaip_test_IPv4AddressToValueRoundTrip);
+    RUN_TEST(hyphaip_test_SpanEdgeCases);
+    RUN_TEST(hyphaip_test_ArpTableMissingEntries);
+    RUN_TEST(hyphaip_test_ArpTableMultipleEntries);
+    RUN_TEST(hyphaip_test_EthernetAddressChecks);
+    RUN_TEST(hyphaip_test_IPAddressChecks);
+    RUN_TEST(hyphaip_test_NetworkCalculations);
+    RUN_TEST(hyphaip_test_StatisticsValidation);
+    RUN_TEST(hyphaip_test_MulticastConversionEdgeCases);
 
     return UNITY_END();
 }

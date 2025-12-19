@@ -783,3 +783,263 @@ void hyphaip_test_TransmitOneLargeFrame(void) {
     TEST_ASSERT_TRUE(use_good_setup);
     TEST_IGNORE_MESSAGE("We need to have a way to generate large frames for this test");
 }
+
+// =============================================================================
+// Minor Tests: Helper Functions & Edge Cases
+// =============================================================================
+
+void hyphaip_test_ValueToIPv4Address(void) {
+    // Test conversion from uint32_t to IPv4 address
+    HyphaIpIPv4Address_t addr = HyphaIpValueToIPv4Address(0x7F000001);
+    TEST_ASSERT_EQUAL(127, addr.a);
+    TEST_ASSERT_EQUAL(0, addr.b);
+    TEST_ASSERT_EQUAL(0, addr.c);
+    TEST_ASSERT_EQUAL(1, addr.d);
+
+    // Test various addresses
+    addr = HyphaIpValueToIPv4Address(0xC0A80001);  // 192.168.0.1
+    TEST_ASSERT_EQUAL(192, addr.a);
+    TEST_ASSERT_EQUAL(168, addr.b);
+    TEST_ASSERT_EQUAL(0, addr.c);
+    TEST_ASSERT_EQUAL(1, addr.d);
+
+    addr = HyphaIpValueToIPv4Address(0xFFFFFFFF);  // 255.255.255.255
+    TEST_ASSERT_EQUAL(255, addr.a);
+    TEST_ASSERT_EQUAL(255, addr.b);
+    TEST_ASSERT_EQUAL(255, addr.c);
+    TEST_ASSERT_EQUAL(255, addr.d);
+
+    addr = HyphaIpValueToIPv4Address(0x00000000);  // 0.0.0.0
+    TEST_ASSERT_EQUAL(0, addr.a);
+    TEST_ASSERT_EQUAL(0, addr.b);
+    TEST_ASSERT_EQUAL(0, addr.c);
+    TEST_ASSERT_EQUAL(0, addr.d);
+}
+
+void hyphaip_test_IPv4AddressToValueRoundTrip(void) {
+    // Test round-trip conversion
+    HyphaIpIPv4Address_t original = {172, 16, 0, 7};
+    uint32_t value = HyphaIpIPv4AddressToValue(original);
+    HyphaIpIPv4Address_t converted = HyphaIpValueToIPv4Address(value);
+    TEST_ASSERT_EQUAL_MEMORY(&original, &converted, sizeof(HyphaIpIPv4Address_t));
+
+    // Test edge cases
+    HyphaIpIPv4Address_t edge_cases[] = {
+        {0, 0, 0, 0}, {255, 255, 255, 255}, {127, 0, 0, 1}, {192, 168, 1, 1}, {10, 0, 0, 1}, {239, 0, 0, 155},
+    };
+
+    for (size_t i = 0; i < HYPHA_IP_DIMOF(edge_cases); i++) {
+        value = HyphaIpIPv4AddressToValue(edge_cases[i]);
+        converted = HyphaIpValueToIPv4Address(value);
+        TEST_ASSERT_EQUAL_MEMORY(&edge_cases[i], &converted, sizeof(HyphaIpIPv4Address_t));
+    }
+}
+
+void hyphaip_test_SpanEdgeCases(void) {
+    // Test empty span
+    HyphaIpSpan_t empty = HYPHA_IP_DEFAULT_SPAN;
+    TEST_ASSERT_TRUE(HyphaIpSpanIsEmpty(empty));
+    TEST_ASSERT_EQUAL(0, HyphaIpSpanSize(empty));
+
+    // Test single element spans
+    uint8_t single_byte = 0x42;
+    HyphaIpSpan_t span_u8 = {.pointer = &single_byte, .count = 1, .type = HyphaIpSpanTypeUint8_t};
+    TEST_ASSERT_FALSE(HyphaIpSpanIsEmpty(span_u8));
+    TEST_ASSERT_EQUAL(1, HyphaIpSpanSize(span_u8));
+
+    uint16_t single_word = 0x1234;
+    HyphaIpSpan_t span_u16 = {.pointer = &single_word, .count = 1, .type = HyphaIpSpanTypeUint16_t};
+    TEST_ASSERT_FALSE(HyphaIpSpanIsEmpty(span_u16));
+    TEST_ASSERT_EQUAL(2, HyphaIpSpanSize(span_u16));
+
+    uint32_t single_dword = 0x12345678;
+    HyphaIpSpan_t span_u32 = {.pointer = &single_dword, .count = 1, .type = HyphaIpSpanTypeUint32_t};
+    TEST_ASSERT_FALSE(HyphaIpSpanIsEmpty(span_u32));
+    TEST_ASSERT_EQUAL(4, HyphaIpSpanSize(span_u32));
+
+    // Test maximum size calculations
+    uint8_t large_buffer[1500];
+    HyphaIpSpan_t large_span = {.pointer = large_buffer, .count = 1500, .type = HyphaIpSpanTypeUint8_t};
+    TEST_ASSERT_EQUAL(1500, HyphaIpSpanSize(large_span));
+
+    // Test resize to zero
+    HyphaIpSpan_t resizable = {.pointer = large_buffer, .count = 100, .type = HyphaIpSpanTypeUint8_t};
+    bool result = HyphaIpSpanResize(&resizable, 0);
+    TEST_ASSERT_TRUE(result);
+    TEST_ASSERT_EQUAL(0, resizable.count);
+    TEST_ASSERT_TRUE(HyphaIpSpanIsEmpty(resizable));
+}
+
+void hyphaip_test_ArpTableMissingEntries(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+    // Try to find addresses that don't exist in the ARP table
+    HyphaIpEthernetAddress_t missing_mac = {{0x00, 0x00, 0x00}, {0x00, 0x00, 0x00}};
+    HyphaIpIPv4Address_t result_ip = HyphaIpFindIPv4Address(context, &missing_mac);
+
+    // Should return the default route (0.0.0.0) when not found
+    TEST_ASSERT_EQUAL_MEMORY(&hypha_ip_default_route, &result_ip, sizeof(HyphaIpIPv4Address_t));
+
+    // Try to find IP that doesn't exist
+    HyphaIpIPv4Address_t missing_ip = {192, 168, 99, 99};
+    HyphaIpEthernetAddress_t result_mac = HyphaIpFindEthernetAddress(context, &missing_ip);
+
+    // Should return the local Ethernet address when not found
+    TEST_ASSERT_EQUAL_MEMORY(&hypha_ip_ethernet_local, &result_mac, sizeof(HyphaIpEthernetAddress_t));
+}
+
+void hyphaip_test_ArpTableMultipleEntries(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Add multiple entries to the ARP table
+    HyphaIpAddressMatch_t matches[] = {
+        {{{0xAA, 0xBB, 0xCC}, {0x11, 0x22, 0x33}}, {192, 168, 1, 100}},
+        {{{0xDD, 0xEE, 0xFF}, {0x44, 0x55, 0x66}}, {192, 168, 1, 101}},
+        {{{0x11, 0x22, 0x33}, {0x44, 0x55, 0x66}}, {192, 168, 1, 102}},
+        {{{0xAA, 0xAA, 0xAA}, {0xBB, 0xBB, 0xBB}}, {192, 168, 1, 103}},
+    };
+
+    HyphaIpStatus_e status = HyphaIpPopulateArpTable(context, HYPHA_IP_DIMOF(matches), matches);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+
+    // Verify all entries can be found
+    for (size_t i = 0; i < HYPHA_IP_DIMOF(matches); i++) {
+        HyphaIpIPv4Address_t found_ip = HyphaIpFindIPv4Address(context, &matches[i].mac);
+        TEST_ASSERT_EQUAL_MEMORY(&matches[i].ipv4, &found_ip, sizeof(HyphaIpIPv4Address_t));
+
+        HyphaIpEthernetAddress_t found_mac = HyphaIpFindEthernetAddress(context, &matches[i].ipv4);
+        TEST_ASSERT_EQUAL_MEMORY(&matches[i].mac, &found_mac, sizeof(HyphaIpEthernetAddress_t));
+    }
+}
+
+void hyphaip_test_EthernetAddressChecks(void) {
+    // Test unicast addresses
+    HyphaIpEthernetAddress_t unicast = {{0x00, 0x11, 0x22}, {0x33, 0x44, 0x55}};
+    TEST_ASSERT_TRUE(HyphaIpIsUnicastEthernetAddress(unicast));
+    TEST_ASSERT_FALSE(HyphaIpIsMulticastEthernetAddress(unicast));
+
+    // Test multicast addresses (LSB of first octet is 1)
+    HyphaIpEthernetAddress_t multicast = {{0x01, 0x00, 0x5E}, {0x00, 0x00, 0x01}};
+    TEST_ASSERT_TRUE(HyphaIpIsMulticastEthernetAddress(multicast));
+    TEST_ASSERT_FALSE(HyphaIpIsUnicastEthernetAddress(multicast));
+
+    // Test locally administered addresses (bit 1 of first octet is 1)
+    HyphaIpEthernetAddress_t locally_admin = {{0x02, 0x00, 0x00}, {0x00, 0x00, 0x01}};
+    TEST_ASSERT_TRUE(HyphaIpIsLocallyAdministeredEthernetAddress(locally_admin));
+
+    HyphaIpEthernetAddress_t globally_admin = {{0x00, 0x11, 0x22}, {0x33, 0x44, 0x55}};
+    TEST_ASSERT_FALSE(HyphaIpIsLocallyAdministeredEthernetAddress(globally_admin));
+
+    // Test same address comparison
+    HyphaIpEthernetAddress_t addr1 = {{0xAA, 0xBB, 0xCC}, {0xDD, 0xEE, 0xFF}};
+    HyphaIpEthernetAddress_t addr2 = {{0xAA, 0xBB, 0xCC}, {0xDD, 0xEE, 0xFF}};
+    HyphaIpEthernetAddress_t addr3 = {{0xAA, 0xBB, 0xCC}, {0xDD, 0xEE, 0xFE}};
+
+    TEST_ASSERT_TRUE(HyphaIpIsSameEthernetAddress(addr1, addr2));
+    TEST_ASSERT_FALSE(HyphaIpIsSameEthernetAddress(addr1, addr3));
+
+    // Test broadcast
+    TEST_ASSERT_TRUE(HyphaIpIsLocalBroadcastEthernetAddress(hypha_ip_ethernet_broadcast));
+    TEST_ASSERT_FALSE(HyphaIpIsLocalBroadcastEthernetAddress(unicast));
+}
+
+void hyphaip_test_IPAddressChecks(void) {
+    // Test same address comparison
+    HyphaIpIPv4Address_t addr1 = {192, 168, 1, 1};
+    HyphaIpIPv4Address_t addr2 = {192, 168, 1, 1};
+    HyphaIpIPv4Address_t addr3 = {192, 168, 1, 2};
+
+    TEST_ASSERT_TRUE(HyphaIpIsSameIPv4Address(addr1, addr2));
+    TEST_ASSERT_FALSE(HyphaIpIsSameIPv4Address(addr1, addr3));
+
+    // Test limited broadcast
+    HyphaIpIPv4Address_t broadcast = {255, 255, 255, 255};
+    TEST_ASSERT_TRUE(HyphaIpIsLimitedBroadcastIPv4Address(broadcast));
+    TEST_ASSERT_FALSE(HyphaIpIsLimitedBroadcastIPv4Address(addr1));
+
+    // Test routable addresses - this function should exist internally
+    // Private addresses should not be routable on the public internet
+    HyphaIpIPv4Address_t private_10 = {10, 0, 0, 1};
+    HyphaIpIPv4Address_t private_172 = {172, 16, 0, 1};
+    HyphaIpIPv4Address_t private_192 = {192, 168, 0, 1};
+
+    TEST_ASSERT_TRUE(HyphaIpIsPrivateIPv4Address(private_10));
+    TEST_ASSERT_TRUE(HyphaIpIsPrivateIPv4Address(private_172));
+    TEST_ASSERT_TRUE(HyphaIpIsPrivateIPv4Address(private_192));
+
+    // Public addresses should not be private
+    HyphaIpIPv4Address_t public_addr = {8, 8, 8, 8};
+    TEST_ASSERT_FALSE(HyphaIpIsPrivateIPv4Address(public_addr));
+}
+
+void hyphaip_test_NetworkCalculations(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Test if addresses are in our network
+    HyphaIpIPv4Address_t in_network = {172, 16, 0, 100};
+    TEST_ASSERT_TRUE(HyphaIpIsInOurNetwork(context, in_network));
+
+    HyphaIpIPv4Address_t out_of_network = {172, 17, 0, 1};
+    TEST_ASSERT_FALSE(HyphaIpIsInOurNetwork(context, out_of_network));
+
+    // Test our own address
+    TEST_ASSERT_TRUE(HyphaIpIsOurIPv4Address(context, interface.address));
+    TEST_ASSERT_FALSE(HyphaIpIsOurIPv4Address(context, in_network));
+
+    // Test our own MAC
+    TEST_ASSERT_TRUE(HyphaIpIsOurEthernetAddress(context, interface.mac));
+    HyphaIpEthernetAddress_t other_mac = {{0x00, 0x11, 0x22}, {0x33, 0x44, 0x55}};
+    TEST_ASSERT_FALSE(HyphaIpIsOurEthernetAddress(context, other_mac));
+}
+
+void hyphaip_test_StatisticsValidation(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Get the statistics pointer
+    HyphaIpStatistics_t const *stats = HyphaIpGetStatistics(context);
+    TEST_ASSERT_NOT_NULL(stats);
+
+    // Test with null context
+    TEST_ASSERT_NULL(HyphaIpGetStatistics(nullptr));
+
+    // Statistics structure should be accessible
+    // We can't test exact values since counters are incremented throughout test execution
+    // but we can verify the pointer is valid and structure is accessible
+
+    // Verify we can access the statistics members (compile-time check)
+    (void)stats->mac.accepted;
+    (void)stats->ip.accepted;
+    (void)stats->udp.accepted;
+    (void)stats->frames.acquires;
+    (void)stats->frames.releases;
+}
+
+void hyphaip_test_MulticastConversionEdgeCases(void) {
+    // Test multicast conversion with various addresses
+    HyphaIpIPv4Address_t multicast_base = {224, 0, 0, 0};  // 224.0.0.0
+    HyphaIpEthernetAddress_t mac = hypha_ip_ethernet_local;
+    bool result = HyphaIpConvertMulticast(&mac, multicast_base);
+    TEST_ASSERT_TRUE(result);
+    TEST_ASSERT_EQUAL(0x01, mac.oui[0]);
+    TEST_ASSERT_EQUAL(0x00, mac.oui[1]);
+    TEST_ASSERT_EQUAL(0x5E, mac.oui[2]);
+
+    // Test upper range
+    HyphaIpIPv4Address_t multicast_high = {239, 255, 255, 255};  // 239.255.255.255
+    mac = hypha_ip_ethernet_local;
+    result = HyphaIpConvertMulticast(&mac, multicast_high);
+    TEST_ASSERT_TRUE(result);
+    TEST_ASSERT_EQUAL(0x01, mac.oui[0]);
+    TEST_ASSERT_EQUAL(0x00, mac.oui[1]);
+    TEST_ASSERT_EQUAL(0x5E, mac.oui[2]);
+    TEST_ASSERT_EQUAL(0x7F, mac.uid[0]);  // Lower 23 bits of IP
+    TEST_ASSERT_EQUAL(0xFF, mac.uid[1]);
+    TEST_ASSERT_EQUAL(0xFF, mac.uid[2]);
+
+    // Test specific multicast groups
+    HyphaIpIPv4Address_t all_hosts = {224, 0, 0, 1};  // All hosts
+    mac = hypha_ip_ethernet_local;
+    result = HyphaIpConvertMulticast(&mac, all_hosts);
+    TEST_ASSERT_TRUE(result);
+    HyphaIpEthernetAddress_t expected_all_hosts = {{0x01, 0x00, 0x5E}, {0x00, 0x00, 0x01}};
+    TEST_ASSERT_EQUAL_MEMORY(&expected_all_hosts, &mac, sizeof(HyphaIpEthernetAddress_t));
+}
