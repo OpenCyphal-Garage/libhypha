@@ -17,7 +17,7 @@ HyphaIpStatus_e HyphaIpArpAnnouncement(HyphaIpContext_t context) {
     if (frame == nullptr) {
         return HyphaIpStatusOutOfMemory;
     }
-    
+
     // Set up the Ethernet header for ARP
     HyphaIpEthernetHeader_t ethernet_header = {
         .destination = hypha_ip_ethernet_broadcast,
@@ -31,7 +31,7 @@ HyphaIpStatus_e HyphaIpArpAnnouncement(HyphaIpContext_t context) {
         .type = HyphaIpEtherType_ARP,
     };
     HyphaIpCopyEthernetHeaderToFrame(frame, &ethernet_header);
-    
+
     HyphaIpArpPacket_t arp_packet = {
         .hardware_type = HyphaIpArpHardwareTypeEthernet,
         .protocol_type = HyphaIpArpProtocolTypeIPv4,
