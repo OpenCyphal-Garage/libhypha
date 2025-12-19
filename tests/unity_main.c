@@ -55,6 +55,17 @@ extern void hyphaip_test_IPAddressChecks(void);
 extern void hyphaip_test_NetworkCalculations(void);
 extern void hyphaip_test_StatisticsValidation(void);
 extern void hyphaip_test_MulticastConversionEdgeCases(void);
+// ARP Protocol tests
+extern void hyphaip_test_ArpAnnouncementBasic(void);
+extern void hyphaip_test_ArpPacketStructure(void);
+extern void hyphaip_test_ArpRequestPacket(void);
+extern void hyphaip_test_ArpReplyPacket(void);
+extern void hyphaip_test_ArpPacketCopyToFrame(void);
+extern void hyphaip_test_ArpGratuitous(void);
+extern void hyphaip_test_ArpProbe(void);
+extern void hyphaip_test_ArpCacheOperations(void);
+extern void hyphaip_test_ArpInvalidPackets(void);
+extern void hyphaip_test_ArpTableBoundary(void);
 
 int main(void) {
     UNITY_BEGIN();
@@ -102,6 +113,18 @@ int main(void) {
     RUN_TEST(hyphaip_test_NetworkCalculations);
     RUN_TEST(hyphaip_test_StatisticsValidation);
     RUN_TEST(hyphaip_test_MulticastConversionEdgeCases);
+
+    // ARP Protocol tests
+    RUN_TEST(hyphaip_test_ArpAnnouncementBasic);
+    RUN_TEST(hyphaip_test_ArpPacketStructure);
+    RUN_TEST(hyphaip_test_ArpRequestPacket);
+    RUN_TEST(hyphaip_test_ArpReplyPacket);
+    RUN_TEST(hyphaip_test_ArpPacketCopyToFrame);
+    RUN_TEST(hyphaip_test_ArpGratuitous);
+    RUN_TEST(hyphaip_test_ArpProbe);
+    RUN_TEST(hyphaip_test_ArpCacheOperations);
+    RUN_TEST(hyphaip_test_ArpInvalidPackets);
+    RUN_TEST(hyphaip_test_ArpTableBoundary);
 
     return UNITY_END();
 }

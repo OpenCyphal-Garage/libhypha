@@ -17,6 +17,21 @@ HyphaIpStatus_e HyphaIpArpAnnouncement(HyphaIpContext_t context) {
     if (frame == nullptr) {
         return HyphaIpStatusOutOfMemory;
     }
+    
+    // Set up the Ethernet header for ARP
+    HyphaIpEthernetHeader_t ethernet_header = {
+        .destination = hypha_ip_ethernet_broadcast,
+        .source = context->interface.mac,
+#if (HYPHA_IP_USE_VLAN == 1)
+        .tpid = HyphaIpEtherType_VLAN,
+        .priority = 0,
+        .drop_eligible = 0,
+        .vlan = HYPHA_IP_VLAN_ID,
+#endif
+        .type = HyphaIpEtherType_ARP,
+    };
+    HyphaIpCopyEthernetHeaderToFrame(frame, &ethernet_header);
+    
     HyphaIpArpPacket_t arp_packet = {
         .hardware_type = HyphaIpArpHardwareTypeEthernet,
         .protocol_type = HyphaIpArpProtocolTypeIPv4,
@@ -41,6 +56,12 @@ HyphaIpStatus_e HyphaIpArpAnnouncement(HyphaIpContext_t context) {
 
 HyphaIpStatus_e HyphaIpArpProcessPacket(HyphaIpContext_t context, HyphaIpEthernetFrame_t *frame,
                                         HyphaIpTimestamp_t timestamp) {
+    if (context == nullptr) {
+        return HyphaIpStatusInvalidContext;
+    }
+    if (frame == nullptr) {
+        return HyphaIpStatusInvalidArgument;
+    }
     // TODO the lengths must match 48 bit address and IPv4 address
     context->statistics.counter.arp.rx.count++;
     context->statistics.counter.arp.rx.bytes += sizeof(HyphaIpArpPacket_t);

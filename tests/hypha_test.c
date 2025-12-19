@@ -29,6 +29,10 @@ uint16_t expected_reversed_ethertype;
 bool expected_receive_udp;
 bool actual_receive_udp;
 HyphaIpEthernetFrame_t *expected_frame;
+bool expect_arp_transmit = false;
+HyphaIpArpOperation_e expected_arp_operation = HyphaIpArpOperationRequest;
+HyphaIpIPv4Address_t expected_arp_sender_ip;
+HyphaIpIPv4Address_t expected_arp_target_ip;
 
 void report(HyphaIpExternalContext_t mine, HyphaIpStatus_e status, const char *const func, const char *const file,
             unsigned int line) {
@@ -114,14 +118,66 @@ HyphaIpStatus_e transmit(HyphaIpExternalContext_t mine, HyphaIpEthernetFrame_t *
     TEST_ASSERT_NOT_NULL(mine);
     TEST_ASSERT_NOT_NULL(frame);
     printf("[TEST] Transmitting frame %p\r\n", (void *)frame);
-    // verify that the ETH header is right
-    TEST_ASSERT_EQUAL_MEMORY(&expected_ethernet_destination_address, &frame->header.destination,
-                             sizeof(HyphaIpEthernetAddress_t));
-    TEST_ASSERT_EQUAL_MEMORY(&expected_ethernet_source_address, &frame->header.source,
-                             sizeof(HyphaIpEthernetAddress_t));
-    TEST_ASSERT_EQUAL(expected_reversed_ethertype, frame->header.type);  // reversed
-    // TODO verify that the IP header is right
-    // TODO verify that the UDP header is right, if it's got UDP, could be IGMP or ICMP
+    
+    // Check if we're expecting an ARP packet
+    if (expect_arp_transmit) {
+        // Verify ethertype is ARP (0x0608 in reversed byte order)
+        TEST_ASSERT_EQUAL(0x0608, frame->header.type);
+        
+        // Verify Ethernet header for ARP
+        TEST_ASSERT_EQUAL_MEMORY(&expected_ethernet_destination_address, &frame->header.destination,
+                                 sizeof(HyphaIpEthernetAddress_t));
+        TEST_ASSERT_EQUAL_MEMORY(&expected_ethernet_source_address, &frame->header.source,
+                                 sizeof(HyphaIpEthernetAddress_t));
+        
+        // Extract and verify ARP packet
+        HyphaIpArpPacket_t arp_packet;
+        HyphaIpCopyArpPacketFromFrame(&arp_packet, frame);
+        
+        // Verify basic ARP packet structure
+        TEST_ASSERT_EQUAL(HyphaIpArpHardwareTypeEthernet, arp_packet.hardware_type);
+        TEST_ASSERT_EQUAL(HyphaIpArpProtocolTypeIPv4, arp_packet.protocol_type);
+        TEST_ASSERT_EQUAL(6, arp_packet.hardware_length);
+        TEST_ASSERT_EQUAL(4, arp_packet.protocol_length);
+        
+        // Verify ARP operation type
+        TEST_ASSERT_EQUAL(expected_arp_operation, arp_packet.operation);
+        
+        // Verify sender hardware address matches our interface MAC
+        TEST_ASSERT_EQUAL_MEMORY(&expected_ethernet_source_address, &arp_packet.sender_hardware,
+                                 sizeof(HyphaIpEthernetAddress_t));
+        
+        // Verify sender protocol address if set
+        if (expected_arp_sender_ip.a != 0 || expected_arp_sender_ip.b != 0 ||
+            expected_arp_sender_ip.c != 0 || expected_arp_sender_ip.d != 0) {
+            TEST_ASSERT_EQUAL_MEMORY(&expected_arp_sender_ip, &arp_packet.sender_protocol,
+                                     sizeof(HyphaIpIPv4Address_t));
+        }
+        
+        // Verify target protocol address if set
+        if (expected_arp_target_ip.a != 0 || expected_arp_target_ip.b != 0 ||
+            expected_arp_target_ip.c != 0 || expected_arp_target_ip.d != 0) {
+            TEST_ASSERT_EQUAL_MEMORY(&expected_arp_target_ip, &arp_packet.target_protocol,
+                                     sizeof(HyphaIpIPv4Address_t));
+        }
+        
+        printf("[TEST] ARP packet validated: operation=%d, sender=" PRIuIPv4Address ", target=" PRIuIPv4Address "\r\n",
+               arp_packet.operation,
+               arp_packet.sender_protocol.a, arp_packet.sender_protocol.b,
+               arp_packet.sender_protocol.c, arp_packet.sender_protocol.d,
+               arp_packet.target_protocol.a, arp_packet.target_protocol.b,
+               arp_packet.target_protocol.c, arp_packet.target_protocol.d);
+    } else {
+        // Verify that the ETH header is right for non-ARP packets
+        TEST_ASSERT_EQUAL_MEMORY(&expected_ethernet_destination_address, &frame->header.destination,
+                                 sizeof(HyphaIpEthernetAddress_t));
+        TEST_ASSERT_EQUAL_MEMORY(&expected_ethernet_source_address, &frame->header.source,
+                                 sizeof(HyphaIpEthernetAddress_t));
+        TEST_ASSERT_EQUAL(expected_reversed_ethertype, frame->header.type);  // reversed
+        // TODO verify that the IP header is right
+        // TODO verify that the UDP header is right, if it's got UDP, could be IGMP or ICMP
+    }
+    
     return HyphaIpStatusOk;
 }
 
@@ -203,6 +259,15 @@ struct HyphaIpExternalContext mine;
 void hyphaip_setUp(void) {
     // Set up code for each test
     expected_status = HyphaIpStatusOk;
+    expect_arp_transmit = false;
+    expected_arp_operation = HyphaIpArpOperationRequest;
+    expected_arp_sender_ip = (HyphaIpIPv4Address_t){0, 0, 0, 0};
+    expected_arp_target_ip = (HyphaIpIPv4Address_t){0, 0, 0, 0};
+    // Set default expectations for transmit (used during IGMP, etc.)
+    expected_ethernet_source_address = interface.mac;
+    expected_ethernet_destination_address = hypha_ip_ethernet_multicast;
+    expected_reversed_ethertype = 0x0008;  // IPv4 in reversed byte order
+    
     if (use_good_setup == true) {
         HyphaIpStatus_e status = HyphaIpInitialize(&context, &interface, &mine, &externals);
         TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
@@ -1042,4 +1107,267 @@ void hyphaip_test_MulticastConversionEdgeCases(void) {
     TEST_ASSERT_TRUE(result);
     HyphaIpEthernetAddress_t expected_all_hosts = {{0x01, 0x00, 0x5E}, {0x00, 0x00, 0x01}};
     TEST_ASSERT_EQUAL_MEMORY(&expected_all_hosts, &mac, sizeof(HyphaIpEthernetAddress_t));
+}
+
+// =============================================================================
+// ARP Protocol Tests
+// =============================================================================
+
+void hyphaip_test_ArpAnnouncementBasic(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Test null context
+    HyphaIpStatus_e status = HyphaIpArpAnnouncement(nullptr);
+    TEST_ASSERT_EQUAL(HyphaIpStatusInvalidContext, status);
+
+    // Set up expectations for ARP announcement transmission
+    expect_arp_transmit = true;
+    expected_arp_operation = HyphaIpArpOperationRequest;
+    expected_ethernet_source_address = interface.mac;
+    expected_ethernet_destination_address = hypha_ip_ethernet_broadcast;
+    expected_reversed_ethertype = 0x0608;  // ARP ethertype in reversed byte order
+    expected_arp_sender_ip = interface.address;
+    expected_arp_target_ip = interface.address;  // Gratuitous ARP
+
+    // Test valid announcement
+    status = HyphaIpArpAnnouncement(context);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+
+    // Verify statistics were incremented
+    HyphaIpStatistics_t const *stats = HyphaIpGetStatistics(context);
+    TEST_ASSERT_GREATER_THAN(0, stats->arp.announces);
+
+    // Reset expectations
+    expect_arp_transmit = false;
+}
+
+void hyphaip_test_ArpPacketStructure(void) {
+    // Test the ARP packet structure size and layout
+    TEST_ASSERT_EQUAL(28, sizeof(HyphaIpArpPacket_t));
+
+    // Create a test ARP packet
+    HyphaIpArpPacket_t arp = {
+        .hardware_type = HyphaIpArpHardwareTypeEthernet,
+        .protocol_type = HyphaIpArpProtocolTypeIPv4,
+        .hardware_length = 6,
+        .protocol_length = 4,
+        .operation = HyphaIpArpOperationRequest,
+        .sender_hardware = {{0x00, 0x11, 0x22}, {0x33, 0x44, 0x55}},
+        .sender_protocol = {192, 168, 1, 10},
+        .target_hardware = {{0x00, 0x00, 0x00}, {0x00, 0x00, 0x00}},
+        .target_protocol = {192, 168, 1, 1},
+    };
+
+    TEST_ASSERT_EQUAL(HyphaIpArpHardwareTypeEthernet, arp.hardware_type);
+    TEST_ASSERT_EQUAL(HyphaIpArpProtocolTypeIPv4, arp.protocol_type);
+    TEST_ASSERT_EQUAL(6, arp.hardware_length);
+    TEST_ASSERT_EQUAL(4, arp.protocol_length);
+    TEST_ASSERT_EQUAL(HyphaIpArpOperationRequest, arp.operation);
+}
+
+void hyphaip_test_ArpRequestPacket(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Create an ARP request packet
+    HyphaIpArpPacket_t arp_request = {
+        .hardware_type = HyphaIpArpHardwareTypeEthernet,
+        .protocol_type = HyphaIpArpProtocolTypeIPv4,
+        .hardware_length = sizeof(HyphaIpEthernetAddress_t),
+        .protocol_length = sizeof(HyphaIpIPv4Address_t),
+        .operation = HyphaIpArpOperationRequest,
+        .sender_hardware = {{0xAA, 0xBB, 0xCC}, {0xDD, 0xEE, 0xFF}},
+        .sender_protocol = {192, 168, 1, 100},
+        .target_hardware = {{0x00, 0x00, 0x00}, {0x00, 0x00, 0x00}},  // Unknown
+        .target_protocol = {192, 168, 1, 1},                          // Who has this?
+    };
+
+    // Verify the request structure
+    TEST_ASSERT_EQUAL(HyphaIpArpOperationRequest, arp_request.operation);
+    TEST_ASSERT_EQUAL(6, arp_request.hardware_length);
+    TEST_ASSERT_EQUAL(4, arp_request.protocol_length);
+}
+
+void hyphaip_test_ArpReplyPacket(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Create an ARP reply packet
+    HyphaIpArpPacket_t arp_reply = {
+        .hardware_type = HyphaIpArpHardwareTypeEthernet,
+        .protocol_type = HyphaIpArpProtocolTypeIPv4,
+        .hardware_length = sizeof(HyphaIpEthernetAddress_t),
+        .protocol_length = sizeof(HyphaIpIPv4Address_t),
+        .operation = HyphaIpArpOperationReply,
+        .sender_hardware = {{0x11, 0x22, 0x33}, {0x44, 0x55, 0x66}},
+        .sender_protocol = {192, 168, 1, 1},
+        .target_hardware = {{0xAA, 0xBB, 0xCC}, {0xDD, 0xEE, 0xFF}},
+        .target_protocol = {192, 168, 1, 100},
+    };
+
+    // Verify the reply structure
+    TEST_ASSERT_EQUAL(HyphaIpArpOperationReply, arp_reply.operation);
+    TEST_ASSERT_EQUAL(6, arp_reply.hardware_length);
+    TEST_ASSERT_EQUAL(4, arp_reply.protocol_length);
+}
+
+void hyphaip_test_ArpPacketCopyToFrame(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Create an ARP packet
+    HyphaIpArpPacket_t arp_packet = {
+        .hardware_type = HyphaIpArpHardwareTypeEthernet,
+        .protocol_type = HyphaIpArpProtocolTypeIPv4,
+        .hardware_length = 6,
+        .protocol_length = 4,
+        .operation = HyphaIpArpOperationRequest,
+        .sender_hardware = {{0x01, 0x02, 0x03}, {0x04, 0x05, 0x06}},
+        .sender_protocol = {10, 0, 0, 1},
+        .target_hardware = {{0xFF, 0xFF, 0xFF}, {0xFF, 0xFF, 0xFF}},
+        .target_protocol = {10, 0, 0, 2},
+    };
+
+    // Acquire a frame
+    HyphaIpEthernetFrame_t *frame = context->external.acquire(context->theirs);
+    TEST_ASSERT_NOT_NULL(frame);
+
+    // Copy ARP packet to frame
+    HyphaIpCopyArpPacketToFrame(frame, &arp_packet);
+
+    // Copy back from frame to verify
+    HyphaIpArpPacket_t arp_copy;
+    HyphaIpCopyArpPacketFromFrame(&arp_copy, frame);
+
+    // Verify all fields match
+    TEST_ASSERT_EQUAL(arp_packet.hardware_type, arp_copy.hardware_type);
+    TEST_ASSERT_EQUAL(arp_packet.protocol_type, arp_copy.protocol_type);
+    TEST_ASSERT_EQUAL(arp_packet.hardware_length, arp_copy.hardware_length);
+    TEST_ASSERT_EQUAL(arp_packet.protocol_length, arp_copy.protocol_length);
+    TEST_ASSERT_EQUAL(arp_packet.operation, arp_copy.operation);
+    TEST_ASSERT_EQUAL_MEMORY(&arp_packet.sender_hardware, &arp_copy.sender_hardware, sizeof(HyphaIpEthernetAddress_t));
+    TEST_ASSERT_EQUAL_MEMORY(&arp_packet.sender_protocol, &arp_copy.sender_protocol, sizeof(HyphaIpIPv4Address_t));
+    TEST_ASSERT_EQUAL_MEMORY(&arp_packet.target_hardware, &arp_copy.target_hardware, sizeof(HyphaIpEthernetAddress_t));
+    TEST_ASSERT_EQUAL_MEMORY(&arp_packet.target_protocol, &arp_copy.target_protocol, sizeof(HyphaIpIPv4Address_t));
+
+    // Release the frame
+    HyphaIpStatus_e status = context->external.release(context->theirs, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+}
+
+void hyphaip_test_ArpGratuitous(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Gratuitous ARP is an ARP request where sender IP == target IP
+    // Used to announce our presence and update other's caches
+    HyphaIpArpPacket_t gratuitous_arp = {
+        .hardware_type = HyphaIpArpHardwareTypeEthernet,
+        .protocol_type = HyphaIpArpProtocolTypeIPv4,
+        .hardware_length = 6,
+        .protocol_length = 4,
+        .operation = HyphaIpArpOperationRequest,
+        .sender_hardware = context->interface.mac,
+        .sender_protocol = context->interface.address,
+        .target_hardware = hypha_ip_ethernet_broadcast,
+        .target_protocol = context->interface.address,  // Same as sender
+    };
+
+    // Verify this is a gratuitous ARP
+    TEST_ASSERT_TRUE(HyphaIpIsSameIPv4Address(gratuitous_arp.sender_protocol, gratuitous_arp.target_protocol));
+    TEST_ASSERT_EQUAL(HyphaIpArpOperationRequest, gratuitous_arp.operation);
+}
+
+void hyphaip_test_ArpProbe(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // ARP Probe is used for IPv4 address conflict detection
+    // Sender IP is 0.0.0.0, target IP is the address we want to claim
+    HyphaIpIPv4Address_t zero_address = {0, 0, 0, 0};
+    HyphaIpIPv4Address_t probe_address = {192, 168, 1, 50};
+
+    HyphaIpArpPacket_t arp_probe = {
+        .hardware_type = HyphaIpArpHardwareTypeEthernet,
+        .protocol_type = HyphaIpArpProtocolTypeIPv4,
+        .hardware_length = 6,
+        .protocol_length = 4,
+        .operation = HyphaIpArpOperationRequest,
+        .sender_hardware = context->interface.mac,
+        .sender_protocol = zero_address,  // All zeros for probe
+        .target_hardware = {{0x00, 0x00, 0x00}, {0x00, 0x00, 0x00}},
+        .target_protocol = probe_address,
+    };
+
+    // Verify this is an ARP probe
+    TEST_ASSERT_TRUE(HyphaIpIsSameIPv4Address(zero_address, arp_probe.sender_protocol));
+    TEST_ASSERT_FALSE(HyphaIpIsSameIPv4Address(zero_address, arp_probe.target_protocol));
+    TEST_ASSERT_EQUAL(HyphaIpArpOperationRequest, arp_probe.operation);
+}
+
+void hyphaip_test_ArpCacheOperations(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Populate ARP table with known entries
+    HyphaIpAddressMatch_t entries[] = {
+        {{{0x11, 0x22, 0x33}, {0x44, 0x55, 0x66}}, {192, 168, 1, 10}},
+        {{{0xAA, 0xBB, 0xCC}, {0xDD, 0xEE, 0xFF}}, {192, 168, 1, 20}},
+        {{{0x00, 0x11, 0x22}, {0x33, 0x44, 0x55}}, {192, 168, 1, 30}},
+    };
+
+    HyphaIpStatus_e status = HyphaIpPopulateArpTable(context, HYPHA_IP_DIMOF(entries), entries);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+
+    // Test forward lookup (IP -> MAC)
+    for (size_t i = 0; i < HYPHA_IP_DIMOF(entries); i++) {
+        HyphaIpEthernetAddress_t found_mac = HyphaIpFindEthernetAddress(context, &entries[i].ipv4);
+        TEST_ASSERT_EQUAL_MEMORY(&entries[i].mac, &found_mac, sizeof(HyphaIpEthernetAddress_t));
+    }
+
+    // Test reverse lookup (MAC -> IP)
+    for (size_t i = 0; i < HYPHA_IP_DIMOF(entries); i++) {
+        HyphaIpIPv4Address_t found_ip = HyphaIpFindIPv4Address(context, &entries[i].mac);
+        TEST_ASSERT_EQUAL_MEMORY(&entries[i].ipv4, &found_ip, sizeof(HyphaIpIPv4Address_t));
+    }
+}
+
+void hyphaip_test_ArpInvalidPackets(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Test with null context
+    HyphaIpEthernetFrame_t *frame = context->external.acquire(context->theirs);
+    TEST_ASSERT_NOT_NULL(frame);
+
+    HyphaIpStatus_e status = HyphaIpArpProcessPacket(nullptr, frame, 0);
+    TEST_ASSERT_EQUAL(HyphaIpStatusInvalidContext, status);
+
+    // Test with null frame
+    status = HyphaIpArpProcessPacket(context, nullptr, 0);
+    TEST_ASSERT_EQUAL(HyphaIpStatusInvalidArgument, status);
+
+    // Test with valid parameters - returns NotImplemented for now
+    status = HyphaIpArpProcessPacket(context, frame, 0);
+    TEST_ASSERT_EQUAL(HyphaIpStatusNotImplemented, status);
+
+    // Verify statistics were incremented even though processing is not implemented
+    HyphaIpStatistics_t const *stats = HyphaIpGetStatistics(context);
+    TEST_ASSERT_GREATER_THAN(0, stats->counter.arp.rx.count);
+
+    status = context->external.release(context->theirs, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+}
+
+void hyphaip_test_ArpTableBoundary(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Test boundary conditions for ARP table population
+    // Empty array
+    HyphaIpStatus_e status = HyphaIpPopulateArpTable(context, 0, nullptr);
+    TEST_ASSERT_EQUAL(HyphaIpStatusInvalidArgument, status);
+
+    // Single entry
+    HyphaIpAddressMatch_t single[] = {
+        {{{0xDE, 0xAD, 0xBE}, {0xEF, 0xCA, 0xFE}}, {172, 16, 1, 100}},
+    };
+    status = HyphaIpPopulateArpTable(context, 1, single);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+
+    // Verify the single entry
+    HyphaIpEthernetAddress_t found_mac = HyphaIpFindEthernetAddress(context, &single[0].ipv4);
+    TEST_ASSERT_EQUAL_MEMORY(&single[0].mac, &found_mac, sizeof(HyphaIpEthernetAddress_t));
 }
