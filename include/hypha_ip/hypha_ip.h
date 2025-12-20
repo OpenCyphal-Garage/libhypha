@@ -707,6 +707,18 @@ HyphaIpStatus_e HyphaIpRunOnce(HyphaIpContext_t context);
 HyphaIpStatus_e HyphaIpTransmitUdpDatagram(HyphaIpContext_t context, HyphaIpMetaData_t *metadata,
                                            HyphaIpSpan_t datagram);
 
+#if defined(HYPHA_IP_USE_ICMP)
+/// Transmits an ICMP Echo Request (ping) now.
+/// @param[in] context The opaque context
+/// @param[in] destination The destination IPv4 address
+/// @param[in] identifier The ICMP identifier (typically process ID)
+/// @param[in] sequence The ICMP sequence number
+/// @param[in] data_size The size of data payload (max 56 bytes)
+/// @return The status of the operation
+HyphaIpStatus_e HyphaIpTransmitIcmpEchoRequest(HyphaIpContext_t context, HyphaIpIPv4Address_t destination,
+                                               uint16_t identifier, uint16_t sequence, size_t data_size);
+#endif
+
 /// Gets the statistics of the Hypha IP Stack
 /// @param[in] context The opaque context
 /// @return The statistics of the Hypha IP Stack

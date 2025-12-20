@@ -28,6 +28,8 @@ HyphaIpEthernetAddress_t expected_ethernet_destination_address;
 uint16_t expected_reversed_ethertype;
 bool expected_receive_udp;
 bool actual_receive_udp;
+bool expected_receive_icmp;
+bool actual_receive_icmp;
 HyphaIpEthernetFrame_t *expected_frame;
 bool expect_arp_transmit = false;
 HyphaIpArpOperation_e expected_arp_operation = HyphaIpArpOperationRequest;
@@ -102,6 +104,8 @@ void hyphaip_expected_test_values() {
     expected_reversed_ethertype = 0x0008;
     expected_receive_udp = true;
     actual_receive_udp = false;
+    expected_receive_icmp = false;
+    actual_receive_icmp = false;
     expected_frame = (HyphaIpEthernetFrame_t *)&test_frame[0];
 }
 
@@ -217,6 +221,20 @@ HyphaIpStatus_e receive_udp(HyphaIpExternalContext_t mine, HyphaIpMetaData_t *me
     return HyphaIpStatusOk;
 }
 
+#if defined(HYPHA_IP_USE_ICMP)
+HyphaIpStatus_e receive_icmp(HyphaIpExternalContext_t mine, HyphaIpMetaData_t *meta, HyphaIpSpan_t span) {
+    TEST_ASSERT_NOT_NULL(mine);
+    TEST_ASSERT_NOT_NULL(meta);
+    TEST_ASSERT_NOT_NULL(span.pointer);
+    printf("[TEST] Receiving ICMP Echo Reply @ %llu ms from " PRIuIPv4Address " id=%" PRIu16 " seq=%" PRIu16
+           " Span " PRIuSpan "\r\n",
+           meta->timestamp, meta->source_address.a, meta->source_address.b, meta->source_address.c,
+           meta->source_address.d, meta->source_port, meta->destination_port, span.pointer, span.count, span.type);
+    actual_receive_icmp = true;
+    return HyphaIpStatusOk;
+}
+#endif
+
 int printer(HyphaIpExternalContext_t mine, char const *const format, ...) {
     TEST_ASSERT_NOT_NULL(mine);
     TEST_ASSERT_NOT_NULL(format);
@@ -230,14 +248,19 @@ int printer(HyphaIpExternalContext_t mine, char const *const format, ...) {
     return ret;
 }
 
-HyphaIpExternalInterface_t externals = {.acquire = acquire,
-                                        .release = release,
-                                        .transmit = transmit,
-                                        .receive = receive,
-                                        .print = printer,
-                                        .get_monotonic_timestamp = get_timestamp,
-                                        .report = report,
-                                        .receive_udp = receive_udp};
+HyphaIpExternalInterface_t externals = {
+    .acquire = acquire,
+    .release = release,
+    .transmit = transmit,
+    .receive = receive,
+    .print = printer,
+    .get_monotonic_timestamp = get_timestamp,
+    .report = report,
+    .receive_udp = receive_udp,
+#if defined(HYPHA_IP_USE_ICMP)
+    .receive_icmp = receive_icmp,
+#endif
+};
 
 HyphaIpNetworkInterface_t interface = {
     .mac = {{0x80, 0x90, 0xA0}, {0x12, 0x34, 0x56}},
@@ -1381,3 +1404,318 @@ void hyphaip_test_ArpTableBoundary(void) {
     HyphaIpEthernetAddress_t found_mac = HyphaIpFindEthernetAddress(context, &single[0].ipv4);
     TEST_ASSERT_EQUAL_MEMORY(&single[0].mac, &found_mac, sizeof(HyphaIpEthernetAddress_t));
 }
+
+//-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+// ICMP Tests
+//-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+
+#if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
+
+void hyphaip_test_IcmpEchoRequestBasic(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Set expected MAC for multicast address 224.0.0.1
+    expected_ethernet_destination_address = (HyphaIpEthernetAddress_t){{0x01, 0x00, 0x5e}, {0x00, 0x00, 0x01}};
+
+    HyphaIpIPv4Address_t destination = {224, 0, 0, 1};  // All-hosts multicast
+    uint16_t identifier = 0x1234;
+    uint16_t sequence = 1;
+    size_t data_size = 32;
+
+    HyphaIpStatus_e status = HyphaIpTransmitIcmpEchoRequest(context, destination, identifier, sequence, data_size);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+
+    // Verify statistics
+    TEST_ASSERT_GREATER_THAN(0, HyphaIpGetStatistics(context)->counter.icmp.tx.count);
+    TEST_ASSERT_GREATER_THAN(0, HyphaIpGetStatistics(context)->counter.icmp.tx.bytes);
+}
+
+void hyphaip_test_IcmpEchoRequestInvalid(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    HyphaIpIPv4Address_t destination = {172, 16, 0, 11};
+
+    // Invalid context
+    HyphaIpStatus_e status = HyphaIpTransmitIcmpEchoRequest(nullptr, destination, 1, 1, 32);
+    TEST_ASSERT_EQUAL(HyphaIpStatusInvalidContext, status);
+}
+
+void hyphaip_test_IcmpEchoRequestLargeData(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Set expected MAC for multicast address 224.0.0.1
+    expected_ethernet_destination_address = (HyphaIpEthernetAddress_t){{0x01, 0x00, 0x5e}, {0x00, 0x00, 0x01}};
+
+    HyphaIpIPv4Address_t destination = {224, 0, 0, 1};  // All-hosts multicast
+    uint16_t identifier = 0x5678;
+    uint16_t sequence = 2;
+
+    // Request with maximum data size (should be clamped to 56 bytes)
+    size_t data_size = 100;  // Larger than max
+
+    HyphaIpStatus_e status = HyphaIpTransmitIcmpEchoRequest(context, destination, identifier, sequence, data_size);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+}
+
+void hyphaip_test_IcmpEchoRequestSequence(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Set expected MAC for multicast address 224.0.0.1
+    expected_ethernet_destination_address = (HyphaIpEthernetAddress_t){{0x01, 0x00, 0x5e}, {0x00, 0x00, 0x01}};
+
+    HyphaIpIPv4Address_t destination = {224, 0, 0, 1};  // All-hosts multicast
+    uint16_t identifier = 0xABCD;
+
+    // Send multiple pings with incrementing sequence numbers
+    for (uint16_t seq = 0; seq < 5; seq++) {
+        HyphaIpStatus_e status = HyphaIpTransmitIcmpEchoRequest(context, destination, identifier, seq, 32);
+        TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+    }
+
+    // Verify multiple transmissions
+    TEST_ASSERT_EQUAL(5, HyphaIpGetStatistics(context)->counter.icmp.tx.count);
+}
+
+void hyphaip_test_IcmpPacketStructure(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Verify ICMP header structure size
+    TEST_ASSERT_EQUAL(4, sizeof(HyphaIpICMPHeader_t));
+
+    // Verify echo packet structure size
+    TEST_ASSERT_EQUAL(60, sizeof(HyphaIpIcmpEchoPacket_t));
+
+    // Verify ICMP type enum values
+    TEST_ASSERT_EQUAL(0x00, HyphaIpIcmpTypeEchoReply);
+    TEST_ASSERT_EQUAL(0x08, HyphaIpIcmpTypeEchoRequest);
+    TEST_ASSERT_EQUAL(0x00, HyphaIpIcmpCodeNoCode);
+}
+
+void hyphaip_test_IcmpEchoReplyReceive(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Reset callback flags
+    expected_receive_icmp = true;
+    actual_receive_icmp = false;
+
+    // Craft an ICMP echo reply packet
+    HyphaIpEthernetFrame_t *frame = context->external.acquire(context->theirs);
+    TEST_ASSERT_NOT_NULL(frame);
+
+    // Build Ethernet header
+    frame->header.destination = interface.mac;
+    frame->header.source = (HyphaIpEthernetAddress_t){{0x80, 0x90, 0xA0}, {0x12, 0x34, 0x57}};
+    frame->header.type = __builtin_bswap16(HyphaIpEtherType_IPv4);
+
+    // Build IP header
+    HyphaIpIPv4Header_t ip_header = {
+        .version = 4,
+        .IHL = 5,
+        .DSCP = 0,
+        .ECN = 0,
+        .length = sizeof(HyphaIpIPv4Header_t) + sizeof(HyphaIpICMPHeader_t) + 4 + 32,  // IP + ICMP + id/seq + data
+        .identification = 0,
+        .zero = 0,
+        .DF = 0,
+        .MF = 0,
+        .fragment_offset = 0,
+        .TTL = 64,
+        .protocol = HyphaIpProtocol_ICMP,
+        .checksum = 0,
+        .source = {172, 16, 0, 11},
+        .destination = interface.address,
+    };
+
+    // Copy IP header to frame
+    size_t ip_offset = HyphaIpOffsetOfIPHeader();
+    HyphaIpCopyIPHeaderToFrame(frame, &ip_header);
+
+    // Build ICMP echo reply
+    uint8_t *icmp_ptr = &frame->payload[ip_offset + sizeof(HyphaIpIPv4Header_t)];
+    icmp_ptr[0] = HyphaIpIcmpTypeEchoReply;  // type
+    icmp_ptr[1] = HyphaIpIcmpCodeNoCode;     // code
+    uint16_t *checksum_ptr = (uint16_t *)(icmp_ptr + 2);
+    *checksum_ptr = 0;  // checksum (will compute)
+
+    // Add echo packet fields
+    uint16_t *id_ptr = (uint16_t *)(icmp_ptr + 4);
+    uint16_t *seq_ptr = (uint16_t *)(icmp_ptr + 6);
+    *id_ptr = __builtin_bswap16(0x1234);
+    *seq_ptr = __builtin_bswap16(1);
+
+    // Add data
+    uint8_t *data_ptr = icmp_ptr + 8;
+    for (int i = 0; i < 32; i++) {
+        data_ptr[i] = (uint8_t)(i & 0xFF);
+    }
+
+    // Compute ICMP checksum
+    size_t icmp_size = sizeof(HyphaIpICMPHeader_t) + 4 + 32;
+    HyphaIpSpan_t icmp_span = {.pointer = icmp_ptr, .count = (uint32_t)icmp_size, .type = HyphaIpSpanTypeUint8_t};
+    HyphaIpSpan_t empty = HYPHA_IP_DEFAULT_SPAN;
+    *checksum_ptr = ~HyphaIpComputeChecksum(icmp_span, empty);
+
+    // Process the packet
+    HyphaIpStatus_e status = HyphaIpIcmpReceivePacket(context, &ip_header, 100, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+
+    // Verify callback was invoked
+    TEST_ASSERT_TRUE(actual_receive_icmp);
+
+    // Verify statistics
+    TEST_ASSERT_GREATER_THAN(0, HyphaIpGetStatistics(context)->counter.icmp.rx.count);
+
+    status = context->external.release(context->theirs, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+}
+
+void hyphaip_test_IcmpEchoRequestReceiveAndReply(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Use localhost as source so auto-reply can work
+    expected_ethernet_destination_address = interface.mac;  // localhost reply goes to our own MAC
+
+    // Craft an ICMP echo request - system should auto-reply
+    HyphaIpEthernetFrame_t *frame = context->external.acquire(context->theirs);
+    TEST_ASSERT_NOT_NULL(frame);
+
+    // Build IP header with localhost as source
+    HyphaIpIPv4Header_t ip_header = {
+        .version = 4,
+        .IHL = 5,
+        .DSCP = 0,
+        .ECN = 0,
+        .length = sizeof(HyphaIpIPv4Header_t) + sizeof(HyphaIpICMPHeader_t) + 4 + 32,
+        .identification = 0,
+        .zero = 0,
+        .DF = 0,
+        .MF = 0,
+        .fragment_offset = 0,
+        .TTL = 64,
+        .protocol = HyphaIpProtocol_ICMP,
+        .checksum = 0,
+        .source = {127, 0, 0, 1},  // localhost
+        .destination = interface.address,
+    };
+
+    // Copy IP header
+    size_t ip_offset = HyphaIpOffsetOfIPHeader();
+    HyphaIpCopyIPHeaderToFrame(frame, &ip_header);
+
+    // Build ICMP echo request
+    uint8_t *icmp_ptr = &frame->payload[ip_offset + sizeof(HyphaIpIPv4Header_t)];
+    icmp_ptr[0] = HyphaIpIcmpTypeEchoRequest;  // type
+    icmp_ptr[1] = HyphaIpIcmpCodeNoCode;       // code
+    uint16_t *checksum_ptr = (uint16_t *)(icmp_ptr + 2);
+    *checksum_ptr = 0;
+
+    // Echo packet fields
+    uint16_t *id_ptr = (uint16_t *)(icmp_ptr + 4);
+    uint16_t *seq_ptr = (uint16_t *)(icmp_ptr + 6);
+    *id_ptr = __builtin_bswap16(0x9999);
+    *seq_ptr = __builtin_bswap16(42);
+
+    // Data
+    uint8_t *data_ptr = icmp_ptr + 8;
+    for (int i = 0; i < 32; i++) {
+        data_ptr[i] = (uint8_t)((i * 2) & 0xFF);
+    }
+
+    // Compute checksum
+    size_t icmp_size = sizeof(HyphaIpICMPHeader_t) + 4 + 32;
+    HyphaIpSpan_t icmp_span = {.pointer = icmp_ptr, .count = (uint32_t)icmp_size, .type = HyphaIpSpanTypeUint8_t};
+    HyphaIpSpan_t empty = HYPHA_IP_DEFAULT_SPAN;
+    *checksum_ptr = ~HyphaIpComputeChecksum(icmp_span, empty);
+
+    // Process the request - should generate a reply
+    uint64_t tx_count_before = HyphaIpGetStatistics(context)->counter.icmp.tx.count;
+    HyphaIpStatus_e status = HyphaIpIcmpReceivePacket(context, &ip_header, 200, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+
+    // Verify that a reply was transmitted
+    TEST_ASSERT_EQUAL(tx_count_before + 1, HyphaIpGetStatistics(context)->counter.icmp.tx.count);
+
+    // Verify RX statistics
+    TEST_ASSERT_GREATER_THAN(0, HyphaIpGetStatistics(context)->counter.icmp.rx.count);
+
+    status = context->external.release(context->theirs, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+}
+
+void hyphaip_test_IcmpInvalidChecksum(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    // Craft ICMP packet with invalid checksum
+    HyphaIpEthernetFrame_t *frame = context->external.acquire(context->theirs);
+    TEST_ASSERT_NOT_NULL(frame);
+
+    HyphaIpIPv4Header_t ip_header = {
+        .version = 4,
+        .IHL = 5,
+        .DSCP = 0,
+        .ECN = 0,
+        .length = sizeof(HyphaIpIPv4Header_t) + sizeof(HyphaIpICMPHeader_t) + 4 + 32,
+        .identification = 0,
+        .zero = 0,
+        .DF = 0,
+        .MF = 0,
+        .fragment_offset = 0,
+        .TTL = 64,
+        .protocol = HyphaIpProtocol_ICMP,
+        .checksum = 0,
+        .source = {172, 16, 0, 11},
+        .destination = interface.address,
+    };
+
+    size_t ip_offset = HyphaIpOffsetOfIPHeader();
+    HyphaIpCopyIPHeaderToFrame(frame, &ip_header);
+
+    // Build ICMP with bad checksum
+    uint8_t *icmp_ptr = &frame->payload[ip_offset + sizeof(HyphaIpIPv4Header_t)];
+    icmp_ptr[0] = HyphaIpIcmpTypeEchoRequest;
+    icmp_ptr[1] = HyphaIpIcmpCodeNoCode;
+    uint16_t *checksum_ptr = (uint16_t *)(icmp_ptr + 2);
+    *checksum_ptr = 0xDEAD;  // Invalid checksum
+
+    uint16_t *id_ptr = (uint16_t *)(icmp_ptr + 4);
+    uint16_t *seq_ptr = (uint16_t *)(icmp_ptr + 6);
+    *id_ptr = __builtin_bswap16(1);
+    *seq_ptr = __builtin_bswap16(1);
+
+    uint8_t *data_ptr = icmp_ptr + 8;
+    for (int i = 0; i < 32; i++) {
+        data_ptr[i] = 0xAA;
+    }
+
+    // Process should fail due to checksum
+    HyphaIpStatus_e status = HyphaIpIcmpReceivePacket(context, &ip_header, 300, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusIPv4ChecksumRejected, status);
+
+    status = context->external.release(context->theirs, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+}
+
+void hyphaip_test_IcmpInvalidContext(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    HyphaIpIPv4Header_t ip_header = {.protocol = HyphaIpProtocol_ICMP};
+    HyphaIpEthernetFrame_t *frame = context->external.acquire(context->theirs);
+    TEST_ASSERT_NOT_NULL(frame);
+
+    // Test with null context
+    HyphaIpStatus_e status = HyphaIpIcmpReceivePacket(nullptr, &ip_header, 0, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusInvalidContext, status);
+
+    // Test with null IP header
+    status = HyphaIpIcmpReceivePacket(context, nullptr, 0, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusInvalidContext, status);
+
+    // Test with null frame
+    status = HyphaIpIcmpReceivePacket(context, &ip_header, 0, nullptr);
+    TEST_ASSERT_EQUAL(HyphaIpStatusInvalidContext, status);
+
+    status = context->external.release(context->theirs, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+}
+
+#endif  // HYPHA_IP_USE_ICMP

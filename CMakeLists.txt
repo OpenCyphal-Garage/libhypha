@@ -11,6 +11,9 @@ option(BUILD_UNIT_TESTS "Builds the unit tests" ON)
 option(BUILD_COVERAGE "Builds with coverage support" ON)
 option(BUILD_ANALYSIS "Builds with static analysis support" ON)
 
+# Feature support through cmake options
+option(USE_ICMP "Enable ICMP support" ON)
+
 ###############################################################
 # Interface Libraries
 ###############################################################
@@ -19,6 +22,7 @@ target_compile_definitions(hypha-ip-defs INTERFACE
     HYPHA_IP_TTL=128
     HYPHA_IP_MTU=1500
     $<$<BOOL:${BUILD_UNIT_TESTS}>:HYPHA_IP_UNIT_TEST=1>
+    $<$<BOOL:${USE_ICMP}>:HYPHA_IP_USE_ICMP=1>
 )
 
 add_library(hypha-ip-rules INTERFACE)

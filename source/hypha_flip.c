@@ -66,8 +66,11 @@ HYPHA_INTERNAL const HyphaIpFlipUnit_t flip_ip_header[] = {
     {sizeof(uint8_t), 2}, {sizeof(uint16_t), 3}, {sizeof(uint8_t), 2}, {sizeof(uint16_t), 1}, {sizeof(uint8_t), 8},
 };
 
-/// Outlines the flipping units for ICMP headers
-HYPHA_INTERNAL const HyphaIpFlipUnit_t flip_icmp_header[] = {{sizeof(uint16_t), 2}};
+/// Outlines the flipping units for ICMP headers (type and code are uint8_t, only checksum needs flipping)
+HYPHA_INTERNAL const HyphaIpFlipUnit_t flip_icmp_header[] = {{sizeof(uint8_t), 2}, {sizeof(uint16_t), 1}};
+
+/// Outlines the flipping units for ICMP echo packet (identifier and sequence only, not data)
+HYPHA_INTERNAL const HyphaIpFlipUnit_t flip_icmp_echo[] = {{sizeof(uint16_t), 2}};
 
 /// Outlines the flipping units for UDP headers
 HYPHA_INTERNAL const HyphaIpFlipUnit_t flip_udp_header[] = {{sizeof(uint16_t), 4}};
@@ -161,6 +164,26 @@ void HyphaIpCopyIcmpDatagramFromFrame(uint8_t *dst, HyphaIpEthernetFrame_t *src)
 void HyphaIpCopyIcmpDatagramToFrame(HyphaIpEthernetFrame_t *dst, uint8_t const *src) {
     size_t offset = sizeof(HyphaIpIPv4Header_t) + sizeof(HyphaIpICMPHeader_t);
     HyphaIpFlipCopy(HYPHA_IP_DIMOF(flip_udp_header), flip_udp_header, &dst->payload[offset], src);
+}
+
+void HyphaIpCopyIcmpEchoFieldsFromFrame(uint16_t *identifier, uint16_t *sequence, HyphaIpEthernetFrame_t *src) {
+    size_t offset = sizeof(HyphaIpIPv4Header_t) + sizeof(HyphaIpICMPHeader_t);
+    struct {
+        uint16_t identifier;
+        uint16_t sequence;
+    } echo_fields;
+    HyphaIpFlipCopy(HYPHA_IP_DIMOF(flip_icmp_echo), flip_icmp_echo, &echo_fields, &src->payload[offset]);
+    *identifier = echo_fields.identifier;
+    *sequence = echo_fields.sequence;
+}
+
+void HyphaIpCopyIcmpEchoFieldsToFrame(HyphaIpEthernetFrame_t *dst, uint16_t identifier, uint16_t sequence) {
+    size_t offset = sizeof(HyphaIpIPv4Header_t) + sizeof(HyphaIpICMPHeader_t);
+    struct {
+        uint16_t identifier;
+        uint16_t sequence;
+    } echo_fields = {.identifier = identifier, .sequence = sequence};
+    HyphaIpFlipCopy(HYPHA_IP_DIMOF(flip_icmp_echo), flip_icmp_echo, &dst->payload[offset], &echo_fields);
 }
 
 void HyphaIpCopyArpPacketFromFrame(HyphaIpArpPacket_t *dst, HyphaIpEthernetFrame_t *src) {

@@ -66,6 +66,18 @@ extern void hyphaip_test_ArpProbe(void);
 extern void hyphaip_test_ArpCacheOperations(void);
 extern void hyphaip_test_ArpInvalidPackets(void);
 extern void hyphaip_test_ArpTableBoundary(void);
+// ICMP Protocol tests
+#if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
+extern void hyphaip_test_IcmpEchoRequestBasic(void);
+extern void hyphaip_test_IcmpEchoRequestInvalid(void);
+extern void hyphaip_test_IcmpEchoRequestLargeData(void);
+extern void hyphaip_test_IcmpEchoRequestSequence(void);
+extern void hyphaip_test_IcmpPacketStructure(void);
+extern void hyphaip_test_IcmpEchoReplyReceive(void);
+extern void hyphaip_test_IcmpEchoRequestReceiveAndReply(void);
+extern void hyphaip_test_IcmpInvalidChecksum(void);
+extern void hyphaip_test_IcmpInvalidContext(void);
+#endif
 
 int main(void) {
     UNITY_BEGIN();
@@ -125,6 +137,19 @@ int main(void) {
     RUN_TEST(hyphaip_test_ArpCacheOperations);
     RUN_TEST(hyphaip_test_ArpInvalidPackets);
     RUN_TEST(hyphaip_test_ArpTableBoundary);
+
+#if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
+    // ICMP Protocol tests
+    RUN_TEST(hyphaip_test_IcmpEchoRequestBasic);
+    RUN_TEST(hyphaip_test_IcmpEchoRequestInvalid);
+    RUN_TEST(hyphaip_test_IcmpEchoRequestLargeData);
+    RUN_TEST(hyphaip_test_IcmpEchoRequestSequence);
+    RUN_TEST(hyphaip_test_IcmpPacketStructure);
+    RUN_TEST(hyphaip_test_IcmpEchoReplyReceive);
+    RUN_TEST(hyphaip_test_IcmpEchoRequestReceiveAndReply);
+    RUN_TEST(hyphaip_test_IcmpInvalidChecksum);
+    RUN_TEST(hyphaip_test_IcmpInvalidContext);
+#endif
 
     return UNITY_END();
 }

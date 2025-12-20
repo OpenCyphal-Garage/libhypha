@@ -264,10 +264,13 @@ HyphaIpStatus_e HyphaIpIPv4ReceivePacket(HyphaIpContext_t context, HyphaIpEthern
     if (ip_header.protocol == HyphaIpProtocol_UDP) {
         return HyphaIpUdpReceiveDatagram(context, &ip_header, timestamp, frame);
     } else if (ip_header.protocol == HyphaIpProtocol_ICMP) {
-        // TODO support?
         context->statistics.counter.icmp.rx.count++;
+#if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
+        return HyphaIpIcmpReceivePacket(context, &ip_header, timestamp, frame);
+#else
         HYPHA_IP_REPORT(context, HyphaIpStatusNotImplemented);
         return HyphaIpStatusNotImplemented;
+#endif
     } else if (ip_header.protocol == HyphaIpProtocol_IGMP) {
         // TODO support receiving?
         context->statistics.counter.igmp.rx.count++;

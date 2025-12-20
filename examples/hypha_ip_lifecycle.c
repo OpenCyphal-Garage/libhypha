@@ -145,9 +145,10 @@ int main(int argc, char *argv[argc]) {
         // check if the transmit was successful
 
         /// @cond USE_ICMP
-#if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
-        // Transmit ICMP datagrams as needed
-        status = HyphaIpTransmitIcmpDatagram(context, HyphaIpIcmpTypeEchoRequest, 0, &metadata, datagram);
+#if defined(HYPHA_IP_USE_ICMP)
+        // Transmit ICMP echo request (ping)
+        static uint16_t ping_sequence = 0;
+        status = HyphaIpTransmitIcmpEchoRequest(context, metadata.destination_address, 0x1234, ping_sequence++, 56);
 #endif
         /// @endcond
     }

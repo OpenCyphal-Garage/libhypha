@@ -48,6 +48,7 @@ Users can statically configure Hypha IP in several regards
 * ARP Cache (define `HYPHA_IP_USE_ARP_CACHE` as 1 or 0) and ARP Cache Size (`HYPHA_IP_ARP_TABLE_SIZE` set to a number > 0)
 * IPv4 Checksum Enablement (`HYPHA_IP_USE_IP_CHECKSUM` set to `true` or `false`)
 * UDP Checksum Enablement (`HYPHA_IP_USE_UDP_CHECKSUM` set to `true` or `false`)
+* ICMP Support (define `HYPHA_IP_USE_ICMP` set to 1 or 0)
 * Ethernet MAC Filter (define `HYPHA_IP_USE_MAC_FILTER` to 1 or 0) and number of Filter Elements (`HYPHA_IP_MAC_FILTER_TABLE_SIZE` set to a number > 0)
 * Allow any IP Localhost into the stack (define `HYPHA_IP_ALLOW_ANY_LOCALHOST` to 1 or 0)
 * Allow any IP Broadcast into the stack (define `HYPHA_IP_ALLOW_ANY_BROADCAST` to 1 or 0)
