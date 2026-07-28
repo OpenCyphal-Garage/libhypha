@@ -522,7 +522,7 @@ typedef struct HyphaIpFlipUnit {
 /// @param source the source pointer from which the data will be copied from
 /// @return size_t The number of bytes copied to the destination.
 /// @note The function assumes that the destination has enough space to hold the flipped data.
-size_t HyphaIpFlipCopy(size_t num_flip_units, HyphaIpFlipUnit_t const flip_units[num_flip_units], void *destination,
+size_t HyphaIpFlipCopy(size_t num_flip_units, HyphaIpFlipUnit_t const flip_units[], void *destination,
                        void const *source);
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
