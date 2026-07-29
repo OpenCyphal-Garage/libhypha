@@ -697,6 +697,11 @@ HyphaIpStatus_e HyphaIpPopulateEthernetFilter(HyphaIpContext_t context, size_t l
 /// @return HyphaIpStatus_e
 HyphaIpStatus_e HyphaIpPopulateIPv4Filter(HyphaIpContext_t context, size_t len, HyphaIpIPv4Address_t filters[len]);
 
+/// Sends an ARP Announcement (a gratuitous ARP request for self)
+/// @param[in] context The opaque context
+/// @return The status of the operation
+HyphaIpStatus_e HyphaIpArpAnnouncement(HyphaIpContext_t context);
+
 /// Runs the Hypha IP Stack once, Receiving and then Transmitting.
 /// @note This will not block and will try to receive a single frame then return.
 /// @param[in] context The opaque context
