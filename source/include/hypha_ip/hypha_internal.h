@@ -48,7 +48,7 @@
 
 #ifndef HYPHA_IP_ALLOW_ANY_BROADCAST
 /// Whether to allow any broadcast address in the Hypha IP stack for both ethernet and IPv4.
-#define HYPHA_IP_ALLOW_ANY_BROADCAST (0)
+#define HYPHA_IP_ALLOW_ANY_BROADCAST (1)
 #endif
 
 #ifndef HYPHA_IP_USE_MAC_FILTER
