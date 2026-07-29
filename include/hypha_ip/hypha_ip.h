@@ -1,6 +1,10 @@
 #ifndef HYPHA_IP_H_
 #define HYPHA_IP_H_
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 /// @file
 /// The main include file for the Hypha IP stack. This includes all the
@@ -767,5 +771,9 @@ typedef enum HyphaIpIcmpCode {
 HyphaIpStatus_e HyphaIpTransmitIcmpDatagram(HyphaIpContext_t context, HyphaIpIcmpType_e type, HyphaIpIcmpCode_e code,
                                             HyphaIpIPv4Address_t destination);
 #endif  // HYPHA_IP_USE_ICMP || HYPHA_IP_USE_ICMPv6
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif  // HYPHA_IP_H_
