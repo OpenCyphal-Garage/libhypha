@@ -62,8 +62,6 @@ HyphaIpStatus_e HyphaIpInitialize(HyphaIpContext_t *context, HyphaIpNetworkInter
     gHyphaIpContext.features.allow_arp_cache = (HYPHA_IP_USE_ARP_CACHE == 1);
 #if (HYPHA_IP_USE_VLAN == 1)
     gHyphaIpContext.features.allow_vlan_filtering = true;  // can be disabled by the user
-#else
-    gHyphaIpContext.features.allow_vlan_filtering = false;  // VLAN is not supported
 #endif
     memcpy(&gHyphaIpContext.interface, interface, sizeof(HyphaIpNetworkInterface_t));
     gHyphaIpContext.theirs = theirs;
