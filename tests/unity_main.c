@@ -66,6 +66,7 @@ extern void hyphaip_test_ArpProbe(void);
 extern void hyphaip_test_ArpCacheOperations(void);
 extern void hyphaip_test_ArpInvalidPackets(void);
 extern void hyphaip_test_ArpTableBoundary(void);
+extern void hyphaip_test_ArpProcessRequestAndReply(void);
 // ICMP Protocol tests
 #if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
 extern void hyphaip_test_IcmpEchoRequestBasic(void);
@@ -137,6 +138,7 @@ int main(void) {
     RUN_TEST(hyphaip_test_ArpCacheOperations);
     RUN_TEST(hyphaip_test_ArpInvalidPackets);
     RUN_TEST(hyphaip_test_ArpTableBoundary);
+    RUN_TEST(hyphaip_test_ArpProcessRequestAndReply);
 
 #if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
     // ICMP Protocol tests

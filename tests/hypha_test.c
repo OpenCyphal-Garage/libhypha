@@ -1406,6 +1406,66 @@ void hyphaip_test_ArpTableBoundary(void) {
     TEST_ASSERT_EQUAL_MEMORY(&single[0].mac, &found_mac, sizeof(HyphaIpEthernetAddress_t));
 }
 
+void hyphaip_test_ArpProcessRequestAndReply(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+
+    HyphaIpEthernetAddress_t requester_mac = {{0xAA, 0xBB, 0xCC}, {0xDD, 0xEE, 0xFF}};
+    HyphaIpIPv4Address_t requester_ip = {172, 16, 0, 1};
+
+    HyphaIpEthernetFrame_t *frame = context->external.acquire(context->theirs);
+    TEST_ASSERT_NOT_NULL(frame);
+
+    expect_arp_transmit = true;
+    expected_arp_operation = HyphaIpArpOperationReply;
+    expected_ethernet_source_address = context->interface.mac;
+    expected_ethernet_destination_address = requester_mac;
+    expected_arp_sender_ip = context->interface.address;
+    expected_arp_target_ip = requester_ip;
+
+    HyphaIpEthernetHeader_t ethernet_header = {
+        .destination = hypha_ip_ethernet_broadcast,
+        .source = requester_mac,
+#if (HYPHA_IP_USE_VLAN == 1)
+        .tpid = HyphaIpEtherType_VLAN,
+        .priority = 0,
+        .drop_eligible = 0,
+        .vlan = HYPHA_IP_VLAN_ID,
+#endif
+        .type = HyphaIpEtherType_ARP,
+    };
+    HyphaIpCopyEthernetHeaderToFrame(frame, &ethernet_header);
+
+    HyphaIpArpPacket_t arp_request = {
+        .hardware_type = HyphaIpArpHardwareTypeEthernet,
+        .protocol_type = HyphaIpArpProtocolTypeIPv4,
+        .hardware_length = sizeof(HyphaIpEthernetAddress_t),
+        .protocol_length = sizeof(HyphaIpIPv4Address_t),
+        .operation = HyphaIpArpOperationRequest,
+        .sender_hardware = requester_mac,
+        .sender_protocol = requester_ip,
+        .target_hardware = {{0, 0, 0}, {0, 0, 0}},
+        .target_protocol = context->interface.address,
+    };
+    HyphaIpCopyArpPacketToFrame(frame, &arp_request);
+
+    HyphaIpStatus_e status = HyphaIpArpProcessPacket(context, frame, 5);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+
+    expect_arp_transmit = false;
+
+    HyphaIpStatistics_t const *stats = HyphaIpGetStatistics(context);
+    TEST_ASSERT_GREATER_THAN(0, stats->arp.replies);
+
+    HyphaIpEthernetAddress_t learned_mac = HyphaIpFindEthernetAddress(context, &requester_ip);
+    TEST_ASSERT_EQUAL_MEMORY(&requester_mac, &learned_mac, sizeof(HyphaIpEthernetAddress_t));
+
+    HyphaIpIPv4Address_t learned_ip = HyphaIpFindIPv4Address(context, &requester_mac);
+    TEST_ASSERT_EQUAL_MEMORY(&requester_ip, &learned_ip, sizeof(HyphaIpIPv4Address_t));
+
+    status = context->external.release(context->theirs, frame);
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+}
+
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 // ICMP Tests
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
