@@ -417,25 +417,25 @@ typedef struct HyphaIpContext *HyphaIpContext_t;
 /// @param context The Hypha IP Context to use for printing
 /// @param len The length of the array
 /// @param data The array of 64-bit integers to print
-void HyphaIpPrintArray64(HyphaIpContext_t context, size_t len, uint64_t data[len]);
+void HyphaIpPrintArray64(HyphaIpContext_t context, size_t len, uint64_t data[]);
 
 /// Prints an array of 32-bit integers
 /// @param context The Hypha IP Context to use for printing
 /// @param len The length of the array
 /// @param data The array of 32-bit integers to print
-void HyphaIpPrintArray32(HyphaIpContext_t context, size_t len, uint32_t data[len]);
+void HyphaIpPrintArray32(HyphaIpContext_t context, size_t len, uint32_t data[]);
 
 /// Prints an array of 16-bit integers
 /// @param context The Hypha IP Context to use for printing
 /// @param len The length of the array
 /// @param data The array of 16-bit integers to print
-void HyphaIpPrintArray16(HyphaIpContext_t context, size_t len, uint16_t data[len]);
+void HyphaIpPrintArray16(HyphaIpContext_t context, size_t len, uint16_t data[]);
 
 /// Prints an array of 8-bit integers
 /// @param context The Hypha IP Context to use for printing
 /// @param len The length of the array
 /// @param data The array of 8-bit integers to print
-void HyphaIpPrintArray08(HyphaIpContext_t context, size_t len, uint8_t data[len]);
+void HyphaIpPrintArray08(HyphaIpContext_t context, size_t len, uint8_t data[]);
 
 /// Prints the value of a span
 void HyphaIpSpanPrint(HyphaIpContext_t context, HyphaIpSpan_t span);
@@ -676,7 +676,7 @@ HyphaIpEthernetAddress_t HyphaIpFindEthernetAddress(HyphaIpContext_t context, Hy
 /// @param[in] matches The array of matches
 /// @return The status of the operation
 /// @retval HyphaIpStatusArpTableFull The matches won't fit in the table
-HyphaIpStatus_e HyphaIpPopulateArpTable(HyphaIpContext_t context, size_t len, HyphaIpAddressMatch_t matches[len]);
+HyphaIpStatus_e HyphaIpPopulateArpTable(HyphaIpContext_t context, size_t len, HyphaIpAddressMatch_t matches[]);
 
 /// @brief Populates entries in the software Ethernet Filter.
 /// @warning By calling this, the MAC Filter will be enabled, and all MAC addresses will be filtered, regardless of
