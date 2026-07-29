@@ -74,7 +74,9 @@ HYPHA_INTERNAL const HyphaIpFlipUnit_t flip_udp_header[] = {{sizeof(uint16_t), 4
 
 /// Outlines the flipping units for ARP packets
 HYPHA_INTERNAL const HyphaIpFlipUnit_t flip_arp_packet[] = {
-    {sizeof(uint16_t), 4},  // enums and sizes
+    {sizeof(uint16_t), 2},  // hardware_type, protocol_type
+    {sizeof(uint8_t), 2},   // hardware_length, protocol_length (don't swap pair)
+    {sizeof(uint16_t), 1},  // operation
     {sizeof(uint8_t), 6},   // mac
     {sizeof(uint8_t), 4},   // ipv4
     {sizeof(uint8_t), 6},   // mac
