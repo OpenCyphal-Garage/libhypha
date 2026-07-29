@@ -44,6 +44,40 @@ extern void hyphaip_test_TransmitOneFrame(void);
 extern void hyphaip_test_TransmitReceiveLocalhost(void);
 extern void hyphaip_test_ReceiveOneLargeFrame(void);
 extern void hyphaip_test_TransmitOneLargeFrame(void);
+// Minor tests: Helper functions and edge cases
+extern void hyphaip_test_ValueToIPv4Address(void);
+extern void hyphaip_test_IPv4AddressToValueRoundTrip(void);
+extern void hyphaip_test_SpanEdgeCases(void);
+extern void hyphaip_test_ArpTableMissingEntries(void);
+extern void hyphaip_test_ArpTableMultipleEntries(void);
+extern void hyphaip_test_EthernetAddressChecks(void);
+extern void hyphaip_test_IPAddressChecks(void);
+extern void hyphaip_test_NetworkCalculations(void);
+extern void hyphaip_test_StatisticsValidation(void);
+extern void hyphaip_test_MulticastConversionEdgeCases(void);
+// ARP Protocol tests
+extern void hyphaip_test_ArpAnnouncementBasic(void);
+extern void hyphaip_test_ArpPacketStructure(void);
+extern void hyphaip_test_ArpRequestPacket(void);
+extern void hyphaip_test_ArpReplyPacket(void);
+extern void hyphaip_test_ArpPacketCopyToFrame(void);
+extern void hyphaip_test_ArpGratuitous(void);
+extern void hyphaip_test_ArpProbe(void);
+extern void hyphaip_test_ArpCacheOperations(void);
+extern void hyphaip_test_ArpInvalidPackets(void);
+extern void hyphaip_test_ArpTableBoundary(void);
+// ICMP Protocol tests
+#if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
+extern void hyphaip_test_IcmpEchoRequestBasic(void);
+extern void hyphaip_test_IcmpEchoRequestInvalid(void);
+extern void hyphaip_test_IcmpEchoRequestLargeData(void);
+extern void hyphaip_test_IcmpEchoRequestSequence(void);
+extern void hyphaip_test_IcmpPacketStructure(void);
+extern void hyphaip_test_IcmpEchoReplyReceive(void);
+extern void hyphaip_test_IcmpEchoRequestReceiveAndReply(void);
+extern void hyphaip_test_IcmpInvalidChecksum(void);
+extern void hyphaip_test_IcmpInvalidContext(void);
+#endif
 
 int main(void) {
     UNITY_BEGIN();
@@ -79,6 +113,43 @@ int main(void) {
     RUN_TEST(hyphaip_test_TransmitReceiveLocalhost);
     // RUN_TEST(hyphaip_test_ReceiveOneLargeFrame);
     // RUN_TEST(hyphaip_test_TransmitOneLargeFrame);
+
+    // Minor tests: Helper functions and edge cases
+    RUN_TEST(hyphaip_test_ValueToIPv4Address);
+    RUN_TEST(hyphaip_test_IPv4AddressToValueRoundTrip);
+    RUN_TEST(hyphaip_test_SpanEdgeCases);
+    RUN_TEST(hyphaip_test_ArpTableMissingEntries);
+    RUN_TEST(hyphaip_test_ArpTableMultipleEntries);
+    RUN_TEST(hyphaip_test_EthernetAddressChecks);
+    RUN_TEST(hyphaip_test_IPAddressChecks);
+    RUN_TEST(hyphaip_test_NetworkCalculations);
+    RUN_TEST(hyphaip_test_StatisticsValidation);
+    RUN_TEST(hyphaip_test_MulticastConversionEdgeCases);
+
+    // ARP Protocol tests
+    RUN_TEST(hyphaip_test_ArpAnnouncementBasic);
+    RUN_TEST(hyphaip_test_ArpPacketStructure);
+    RUN_TEST(hyphaip_test_ArpRequestPacket);
+    RUN_TEST(hyphaip_test_ArpReplyPacket);
+    RUN_TEST(hyphaip_test_ArpPacketCopyToFrame);
+    RUN_TEST(hyphaip_test_ArpGratuitous);
+    RUN_TEST(hyphaip_test_ArpProbe);
+    RUN_TEST(hyphaip_test_ArpCacheOperations);
+    RUN_TEST(hyphaip_test_ArpInvalidPackets);
+    RUN_TEST(hyphaip_test_ArpTableBoundary);
+
+#if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
+    // ICMP Protocol tests
+    RUN_TEST(hyphaip_test_IcmpEchoRequestBasic);
+    RUN_TEST(hyphaip_test_IcmpEchoRequestInvalid);
+    RUN_TEST(hyphaip_test_IcmpEchoRequestLargeData);
+    RUN_TEST(hyphaip_test_IcmpEchoRequestSequence);
+    RUN_TEST(hyphaip_test_IcmpPacketStructure);
+    RUN_TEST(hyphaip_test_IcmpEchoReplyReceive);
+    RUN_TEST(hyphaip_test_IcmpEchoRequestReceiveAndReply);
+    RUN_TEST(hyphaip_test_IcmpInvalidChecksum);
+    RUN_TEST(hyphaip_test_IcmpInvalidContext);
+#endif
 
     return UNITY_END();
 }

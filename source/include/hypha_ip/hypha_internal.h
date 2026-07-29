@@ -162,27 +162,6 @@ typedef struct HyphaIpUDPDatagram {
     uint8_t payload[HYPHA_IP_MAX_UDP_PAYLOAD_SIZE];  ///< The UDP Payload
 } HyphaIpUdpDatagram_t;
 
-/// The List of ICMP Types
-typedef enum HyphaIpIcmpType : uint8_t {
-    HyphaIpIcmpTypeEchoReply = 0x00,               ///<  Echo Reply
-    HyphaIpIcmpTypeDestinationUnreachable = 0x03,  ///<  Destination Unreachable
-    HyphaIpIcmpTypeSourceQuench = 0x04,            ///<  Source Quench
-    HyphaIpIcmpTypeRedirect = 0x05,                ///<  Redirect
-    HyphaIpIcmpTypeEchoRequest = 0x08,             ///<  Echo Request
-    HyphaIpIcmpTypeTimeExceeded = 0x0B,            ///<  Time Exceeded
-    HyphaIpIcmpTypeParameterProblem = 0x0C,        ///<  Parameter Problem
-} HyphaIpICMPType_e;
-
-/// The List of ICMP Codes
-typedef enum HyphaIpIcmpCode : uint8_t {
-    HyphaIpIcmpCodeNoCode = 0x00,               ///<  No Code
-    HyphaIpIcmpCodeNetworkUnreachable = 0x00,   ///<  Network Unreachable
-    HyphaIpIcmpCodeHostUnreachable = 0x01,      ///<  Host Unreachable
-    HyphaIpIcmpCodeProtocolUnreachable = 0x02,  ///<  Protocol Unreachable
-    HyphaIpIcmpCodePortUnreachable = 0x03,      ///<  Port Unreachable
-    HyphaIpIcmpCodeFragmentationNeeded = 0x04,  ///<  Fragmentation Needed
-} HyphaIpICMPCode_e;
-
 /// The ICMP Header
 typedef struct HyphaIpICMPHeader {
     uint8_t type;       ///< The ICMP Type, see @ref HyphaIpICMPType_e */
@@ -196,6 +175,14 @@ typedef struct HyphaIpICMPDatagram {
     HyphaIpICMPHeader_t header;  ///< The ICMP header
     uint8_t payload[64];         ///< The ICMP Payload, can be anything, but usually is the UDP datagram.
 } HyphaIpICMPDatagram_t;
+
+/// The ICMP Echo Packet (for both request and reply)
+typedef struct HyphaIpIcmpEchoPacket {
+    uint16_t identifier;  ///< Identifier to match requests and replies
+    uint16_t sequence;    ///< Sequence number for ordering
+    uint8_t data[56];     ///< Echo data payload (56 bytes fits standard ping)
+} HyphaIpIcmpEchoPacket_t;
+static_assert(sizeof(HyphaIpIcmpEchoPacket_t) == 60U, "Must be this size");
 
 /// The ARP Hardware Types
 typedef enum HyphaIpArpHardwareType : uint16_t {
@@ -471,6 +458,18 @@ void HyphaIpCopyIcmpHeaderFromFrame(HyphaIpICMPHeader_t *dst, HyphaIpEthernetFra
 /// @param src The source ICMP Header
 void HyphaIpCopyIcmpHeaderToFrame(HyphaIpEthernetFrame_t *dst, HyphaIpICMPHeader_t const *src);
 
+/// @brief Copies ICMP echo fields (identifier and sequence) from the Ethernet Frame
+/// @param identifier Output pointer for the identifier field
+/// @param sequence Output pointer for the sequence field
+/// @param src The source Ethernet Frame
+void HyphaIpCopyIcmpEchoFieldsFromFrame(uint16_t *identifier, uint16_t *sequence, HyphaIpEthernetFrame_t *src);
+
+/// @brief Copies ICMP echo fields (identifier and sequence) to the Ethernet Frame
+/// @param dst The destination Ethernet Frame
+/// @param identifier The identifier field value
+/// @param sequence The sequence field value
+void HyphaIpCopyIcmpEchoFieldsToFrame(HyphaIpEthernetFrame_t *dst, uint16_t identifier, uint16_t sequence);
+
 /// @brief Copies the ICMP Datagram from the Ethernet Frame
 /// @param dst The destination ICMP Datagram
 /// @param src The source Ethernet Frame
@@ -601,6 +600,33 @@ HyphaIpStatus_e HyphaIpArpProcessPacket(HyphaIpContext_t context, HyphaIpEtherne
 /// @param context The Hypha IP context
 /// @return HyphaIpStatus_e The status of the operation.
 HyphaIpStatus_e HyphaIpArpAnnouncement(HyphaIpContext_t context);
+
+//-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+// ICMP
+//-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+
+#if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
+
+/// @brief Transmits an ICMP Echo Request (ping)
+/// @param context The Hypha IP context
+/// @param destination The destination IPv4 address
+/// @param identifier The identifier to match request and reply
+/// @param sequence The sequence number for this ping
+/// @param data_size The size of data payload (max 56 bytes)
+/// @return HyphaIpStatus_e The status of the operation.
+HyphaIpStatus_e HyphaIpTransmitIcmpEchoRequest(HyphaIpContext_t context, HyphaIpIPv4Address_t destination,
+                                               uint16_t identifier, uint16_t sequence, size_t data_size);
+
+/// @brief Processes an incoming ICMP packet
+/// @param context The Hypha IP context
+/// @param ip_header The IP header from the packet
+/// @param timestamp The timestamp of the packet
+/// @param frame The Ethernet Frame containing the ICMP packet
+/// @return HyphaIpStatus_e The status of the operation.
+HyphaIpStatus_e HyphaIpIcmpReceivePacket(HyphaIpContext_t context, HyphaIpIPv4Header_t *ip_header,
+                                         HyphaIpTimestamp_t timestamp, HyphaIpEthernetFrame_t *frame);
+
+#endif  // HYPHA_IP_USE_ICMP
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 // IGMP
