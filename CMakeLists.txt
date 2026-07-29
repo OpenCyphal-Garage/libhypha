@@ -46,18 +46,18 @@ target_link_libraries(hypha-ip-rules INTERFACE
 # Static or Dynamic Library
 ###############################################################
 set(HYPHA_IP_SOURCE
-    ${CMAKE_SOURCE_DIR}/source/hypha_api.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_arp.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_checksum.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_eth.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_ip.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_udp.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_icmp.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_igmp.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_span.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_status.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_print.c
-    ${CMAKE_SOURCE_DIR}/source/hypha_flip.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_api.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_arp.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_checksum.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_eth.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_ip.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_udp.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_icmp.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_igmp.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_span.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_status.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_print.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/hypha_flip.c
 )
 add_library(hypha-ip
     ${HYPHA_IP_SOURCE}
@@ -71,7 +71,7 @@ target_include_directories(hypha-ip PUBLIC
     $<INSTALL_INTERFACE:include>
 )
 target_include_directories(hypha-ip PRIVATE
-    ${CMAKE_SOURCE_DIR}/source/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/include
 )
 # DO force our COMPILE DEFS on customers when they link against us so we are the same
 target_link_libraries(hypha-ip PUBLIC hypha-ip-defs)
@@ -80,7 +80,7 @@ target_link_libraries(hypha-ip PRIVATE hypha-ip-rules)
 set_target_properties(hypha-ip PROPERTIES
     VERSION ${PROJECT_VERSION}
     SOVERSION ${PROJECT_VERSION_MAJOR}
-    PUBLIC_HEADER "${CMAKE_SOURCE_DIR}/include/hypha_ip.h"
+    PUBLIC_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/include/hypha_ip.h"
 )
 
 ###############################################################
@@ -97,14 +97,14 @@ FetchContent_MakeAvailable(unity)
 add_executable(hypha-ip-test)
 # target_link_libraries(hypha-ip-test PRIVATE hypha-ip)
 target_sources(hypha-ip-test PRIVATE
-    ${CMAKE_SOURCE_DIR}/tests/hypha_test.c
-    ${CMAKE_SOURCE_DIR}/tests/unity_main.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/hypha_test.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/unity_main.c
 )
 target_include_directories(hypha-ip-test PUBLIC
-    ${CMAKE_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 target_include_directories(hypha-ip-test PRIVATE
-    ${CMAKE_SOURCE_DIR}/source/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/include
 )
 target_link_libraries(hypha-ip-test PRIVATE hypha-ip unity)
 target_link_libraries(hypha-ip-test PRIVATE hypha-ip-defs hypha-ip-rules)
@@ -122,7 +122,7 @@ endif()
 # Example Application
 ###############################################################
 add_executable(hypha-ip-example
-    ${CMAKE_SOURCE_DIR}/examples/hypha_ip_lifecycle.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/examples/hypha_ip_lifecycle.c
 )
 target_link_libraries(hypha-ip-example PRIVATE hypha-ip)
 target_link_libraries(hypha-ip-example PRIVATE hypha-ip-defs hypha-ip-rules)
