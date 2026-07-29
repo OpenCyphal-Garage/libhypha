@@ -7,7 +7,7 @@
 
 #include "hypha_ip/hypha_internal.h"
 
-size_t HyphaIpFlipCopy(size_t num_flip_units, HyphaIpFlipUnit_t const flip_units[num_flip_units], void *destination,
+size_t HyphaIpFlipCopy(size_t num_flip_units, HyphaIpFlipUnit_t const flip_units[], void *destination,
                        void const *source) {
     size_t bytes = 0U;
     for (size_t u = 0U; u < num_flip_units; u++) {

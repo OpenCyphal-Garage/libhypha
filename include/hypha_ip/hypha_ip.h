@@ -484,6 +484,7 @@ typedef struct HyphaIpCounter {
 typedef struct HyphaIpArpCounter {
     size_t lookups;    ///<  The number of ARP lookups
     size_t announces;  ///<  The number of ARP announcements
+    size_t replies;    ///<  The number of ARP replies sent
     size_t additions;  ///<  The number of ARP additions
     size_t removals;   ///<  The number of ARP removals
 } HyphaIpArpCounter_t;

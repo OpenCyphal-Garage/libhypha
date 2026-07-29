@@ -119,7 +119,7 @@ bool HyphaIpConvertMulticast(HyphaIpEthernetAddress_t *mac, HyphaIpIPv4Address_t
 }
 
 #if (HYPHA_IP_USE_ARP_CACHE == 1)
-HyphaIpStatus_e HyphaIpPopulateArpTable(HyphaIpContext_t context, size_t len, HyphaIpAddressMatch_t matches[len]) {
+HyphaIpStatus_e HyphaIpPopulateArpTable(HyphaIpContext_t context, size_t len, HyphaIpAddressMatch_t matches[]) {
     if (context == nullptr) {
         return HyphaIpStatusInvalidContext;
     }

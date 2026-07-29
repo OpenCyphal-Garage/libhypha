@@ -66,6 +66,11 @@
 #define HYPHA_IP_USE_ARP_CACHE (1)
 #endif
 
+#ifndef HYPHA_IP_LEARN_ADDRESSES
+/// Whether to automatically learn MAC/IP mappings from incoming ARP packets
+#define HYPHA_IP_LEARN_ADDRESSES (1)
+#endif
+
 #ifndef HYPHA_IP_EXPIRATION_TIME
 /// The default expiration time for ARP and IP Filter entries in Timestamp_t units. If these were milliseconds this
 /// would be 31.7 years.

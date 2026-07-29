@@ -1373,11 +1373,12 @@ void hyphaip_test_ArpInvalidPackets(void) {
     status = HyphaIpArpProcessPacket(context, nullptr, 0);
     TEST_ASSERT_EQUAL(HyphaIpStatusInvalidArgument, status);
 
-    // Test with valid parameters - returns NotImplemented for now
+    // Zero the frame to produce an invalid ARP packet (hardware_type=0)
+    memset(frame, 0, sizeof(HyphaIpEthernetFrame_t));
     status = HyphaIpArpProcessPacket(context, frame, 0);
-    TEST_ASSERT_EQUAL(HyphaIpStatusNotImplemented, status);
+    TEST_ASSERT_EQUAL(HyphaIpStatusNotSupported, status);
 
-    // Verify statistics were incremented even though processing is not implemented
+    // Verify statistics were incremented
     HyphaIpStatistics_t const *stats = HyphaIpGetStatistics(context);
     TEST_ASSERT_GREATER_THAN(0, stats->counter.arp.rx.count);
 

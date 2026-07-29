@@ -5,7 +5,7 @@
 
 #include "hypha_ip/hypha_internal.h"
 
-void HyphaIpPrintArray64(HyphaIpContext_t context, size_t len, uint64_t data[len]) {
+void HyphaIpPrintArray64(HyphaIpContext_t context, size_t len, uint64_t data[]) {
     HyphaIpPrinter_f printer = context->external.print;
     if (printer) {
         for (size_t i = 0U; i < len; i++) {
@@ -18,7 +18,7 @@ void HyphaIpPrintArray64(HyphaIpContext_t context, size_t len, uint64_t data[len
     }
 }
 
-void HyphaIpPrintArray32(HyphaIpContext_t context, size_t len, uint32_t data[len]) {
+void HyphaIpPrintArray32(HyphaIpContext_t context, size_t len, uint32_t data[]) {
     HyphaIpPrinter_f printer = context->external.print;
     if (printer) {
         for (size_t i = 0U; i < len; i++) {
@@ -31,7 +31,7 @@ void HyphaIpPrintArray32(HyphaIpContext_t context, size_t len, uint32_t data[len
     }
 }
 
-void HyphaIpPrintArray16(HyphaIpContext_t context, size_t len, uint16_t data[len]) {
+void HyphaIpPrintArray16(HyphaIpContext_t context, size_t len, uint16_t data[]) {
     HyphaIpPrinter_f printer = context->external.print;
     if (printer) {
         for (size_t i = 0U; i < len; i++) {
@@ -44,7 +44,7 @@ void HyphaIpPrintArray16(HyphaIpContext_t context, size_t len, uint16_t data[len
     }
 }
 
-void HyphaIpPrintArray08(HyphaIpContext_t context, size_t len, uint8_t data[len]) {
+void HyphaIpPrintArray08(HyphaIpContext_t context, size_t len, uint8_t data[]) {
     HyphaIpPrinter_f printer = context->external.print;
     if (printer) {
         for (size_t i = 0U; i < len; i++) {
