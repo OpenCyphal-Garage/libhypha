@@ -109,14 +109,14 @@ void HyphaIpSpanPrint(HyphaIpContext_t context, HyphaIpSpan_t span) {
 HyphaIpSpan_t HyphaIpSpanIpHeader(HyphaIpEthernetFrame_t *frame) {
     size_t offset = 0u;
     return (HyphaIpSpan_t){.pointer = &frame->payload[offset],
-                           .count = sizeof(HyphaIpIPv4Header_t) / sizeof(uint16_t),
+                           .count = (uint32_t)(sizeof(HyphaIpIPv4Header_t) / sizeof(uint16_t)) & 0x0FFFFFFFU,
                            .type = HyphaIpSpanTypeUint16_t};
 }
 
 HyphaIpSpan_t HyphaIpSpanUdpHeader(HyphaIpEthernetFrame_t *frame) {
     size_t offset = HyphaIpOffsetOfUDPHeader();
     return (HyphaIpSpan_t){.pointer = &frame->payload[offset],
-                           .count = sizeof(HyphaIpUDPHeader_t) / sizeof(uint16_t),
+                           .count = (uint32_t)(sizeof(HyphaIpUDPHeader_t) / sizeof(uint16_t)) & 0x0FFFFFFFU,
                            .type = HyphaIpSpanTypeUint16_t};
 }
 
@@ -124,20 +124,20 @@ HyphaIpSpan_t HyphaIpSpanUdpDatagram(HyphaIpEthernetFrame_t *frame) {
     size_t offset = HyphaIpOffsetOfUDPHeader();
     size_t length = (sizeof(frame->payload) - offset) / sizeof(uint16_t);
     return (HyphaIpSpan_t){
-        .pointer = &frame->payload[offset], .count = (uint32_t)length, .type = HyphaIpSpanTypeUint16_t};
+        .pointer = &frame->payload[offset], .count = (uint32_t)(length & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint16_t};
 }
 
 HyphaIpSpan_t HyphaIpSpanUdpPayload(HyphaIpEthernetFrame_t *frame) {
     size_t offset = HyphaIpOffsetOfUDPPayload();
     size_t length = (sizeof(frame->payload) - offset) / sizeof(uint16_t);
     return (HyphaIpSpan_t){
-        .pointer = &frame->payload[offset], .count = (uint32_t)length, .type = HyphaIpSpanTypeUint16_t};
+        .pointer = &frame->payload[offset], .count = (uint32_t)(length & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint16_t};
 }
 
 bool HyphaIpSpanResize(HyphaIpSpan_t *span, uint32_t new_size) {
     if (new_size > span->count) {
         return false;  // Cannot resize to a larger size
     }
-    span->count = (uint32_t)new_size;
+    span->count = new_size & 0x0FFFFFFFU;
     return true;
 }

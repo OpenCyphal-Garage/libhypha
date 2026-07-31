@@ -101,7 +101,7 @@ void hyphaip_expected_test_values() {
     expected_metadata.source_port = 1025;
     expected_metadata.destination_port = 9382;
     expected_payload.pointer = (void *)&test_frame[HYPHA_IP_UDP_PAYLOAD_OFFSET];
-    expected_payload.count = sizeof(test_frame) - HYPHA_IP_UDP_PAYLOAD_OFFSET;
+    expected_payload.count = (uint32_t)((sizeof(test_frame) - HYPHA_IP_UDP_PAYLOAD_OFFSET) & 0x0FFFFFFFU);
     expected_payload.type = HyphaIpSpanTypeUint8_t;
     expected_ethernet_destination_address = (HyphaIpEthernetAddress_t){{0x01, 0x00, 0x5e}, {0x00, 0x00, 0x9b}};
     expected_ethernet_source_address = (HyphaIpEthernetAddress_t){{0x80, 0x90, 0xa0}, {0x12, 0x34, 0x56}};
@@ -866,7 +866,7 @@ void hyphaip_test_TransmitOneFrame(void) {
                                   .destination_port = 9382,
                                   .timestamp = 0};  // will be filled in by the transmit function
     HyphaIpSpan_t datagram = {.pointer = (void *)&test_frame[HYPHA_IP_UDP_PAYLOAD_OFFSET],
-                              .count = sizeof(test_frame) - HYPHA_IP_UDP_PAYLOAD_OFFSET,
+                              .count = (uint32_t)((sizeof(test_frame) - HYPHA_IP_UDP_PAYLOAD_OFFSET) & 0x0FFFFFFFU),
                               .type = HyphaIpSpanTypeUint8_t};
     HyphaIpStatus_e status = HyphaIpTransmitUdpDatagram(context, &metadata, datagram);
     TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
@@ -895,7 +895,7 @@ void hyphaip_test_TransmitReceiveLocalhost(void) {
     TEST_ASSERT_EQUAL(HyphaIpStatusInvalidSpan, HyphaIpTransmitUdpDatagram(context, &metadata, empty));
 
     HyphaIpSpan_t datagram = {.pointer = (void *)&test_frame[HYPHA_IP_UDP_PAYLOAD_OFFSET],
-                              .count = sizeof(test_frame) - HYPHA_IP_UDP_PAYLOAD_OFFSET,
+                              .count = (uint32_t)((sizeof(test_frame) - HYPHA_IP_UDP_PAYLOAD_OFFSET) & 0x0FFFFFFFU),
                               .type = HyphaIpSpanTypeUint8_t};
     HyphaIpStatus_e status = HyphaIpTransmitUdpDatagram(context, &metadata, datagram);
     TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
@@ -1645,7 +1645,7 @@ void hyphaip_test_IcmpEchoReplyReceive(void) {
 
     // Compute ICMP checksum
     size_t icmp_size = sizeof(HyphaIpICMPHeader_t) + 4 + 32;
-    HyphaIpSpan_t icmp_span = {.pointer = icmp_ptr, .count = (uint32_t)icmp_size, .type = HyphaIpSpanTypeUint8_t};
+    HyphaIpSpan_t icmp_span = {.pointer = icmp_ptr, .count = (uint32_t)(icmp_size & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint8_t};
     HyphaIpSpan_t empty = HYPHA_IP_DEFAULT_SPAN;
     *checksum_ptr = (uint16_t)(~HyphaIpComputeChecksum(icmp_span, empty));
 
@@ -1717,7 +1717,7 @@ void hyphaip_test_IcmpEchoRequestReceiveAndReply(void) {
 
     // Compute checksum
     size_t icmp_size = sizeof(HyphaIpICMPHeader_t) + 4 + 32;
-    HyphaIpSpan_t icmp_span = {.pointer = icmp_ptr, .count = (uint32_t)icmp_size, .type = HyphaIpSpanTypeUint8_t};
+    HyphaIpSpan_t icmp_span = {.pointer = icmp_ptr, .count = (uint32_t)(icmp_size & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint8_t};
     HyphaIpSpan_t empty = HYPHA_IP_DEFAULT_SPAN;
     *checksum_ptr = (uint16_t)(~HyphaIpComputeChecksum(icmp_span, empty));
 
