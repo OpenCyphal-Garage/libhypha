@@ -35,6 +35,8 @@ bool expect_arp_transmit = false;
 HyphaIpArpOperation_e expected_arp_operation = HyphaIpArpOperationRequest;
 HyphaIpIPv4Address_t expected_arp_sender_ip;
 HyphaIpIPv4Address_t expected_arp_target_ip;
+bool simulate_receive_failure = false;
+bool relaxed_report = false;
 
 void report(HyphaIpExternalContext_t mine, HyphaIpStatus_e status, const char *const func, const char *const file,
             unsigned int line) {
@@ -42,7 +44,9 @@ void report(HyphaIpExternalContext_t mine, HyphaIpStatus_e status, const char *c
     if (status != HyphaIpStatusOk) {
         printf("[TEST] %p Error %d in %s @ %s:%u\r\n", (void *)mine, (int)status, func, file, line);
     }
-    TEST_ASSERT_EQUAL(expected_status, status);
+    if (relaxed_report == false) {
+        TEST_ASSERT_EQUAL(expected_status, status);
+    }
 }
 
 HyphaIpTimestamp_t get_timestamp(HyphaIpExternalContext_t mine) {
@@ -112,6 +116,10 @@ void hyphaip_expected_test_values() {
 HyphaIpStatus_e receive(HyphaIpExternalContext_t mine, HyphaIpEthernetFrame_t *frame) {
     TEST_ASSERT_NOT_NULL(mine);
     TEST_ASSERT_NOT_NULL(frame);
+    if (simulate_receive_failure == true) {
+        printf("[TEST] Simulating no frame available\r\n");
+        return HyphaIpStatusFailure;
+    }
     // TODO make a bunch more frames and send them in
     memcpy(frame, test_frame, sizeof(test_frame));
     printf("[TEST] Receiving frame %p\r\n", (void *)frame);
@@ -333,6 +341,8 @@ void hyphaip_tearDown(void) {
     use_prepopulated_arp = false;
     use_prepare_multicast = false;
     use_prepopulated_ip_filter = false;
+    simulate_receive_failure = false;
+    relaxed_report = false;
 }
 
 void hyphaip_test_Constants(void) {
@@ -821,6 +831,29 @@ void hyphaip_test_ReceiveOneFrame(void) {
     TEST_ASSERT_TRUE(use_good_setup);
     HyphaIpStatus_e status = HyphaIpRunOnce(context);
     TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+}
+
+void hyphaip_test_RunOnceReceiveFailure(void) {
+    TEST_ASSERT_TRUE(use_good_setup);
+    // Simulate the link being down / no frame available so receive() returns failure.
+    simulate_receive_failure = true;
+    relaxed_report = true;
+
+    uint64_t mac_rx_before = HyphaIpGetStatistics(context)->counter.mac.rx.count;
+    uint64_t ipv4_rx_before = HyphaIpGetStatistics(context)->counter.ipv4.rx.count;
+    uint64_t acquires_before = HyphaIpGetStatistics(context)->frames.acquires;
+    uint64_t releases_before = HyphaIpGetStatistics(context)->frames.releases;
+
+    HyphaIpStatus_e status = HyphaIpRunOnce(context);
+
+    // The frame was still acquired and released, and the operation reported success.
+    TEST_ASSERT_EQUAL(HyphaIpStatusOk, status);
+    TEST_ASSERT_EQUAL(acquires_before + 1, HyphaIpGetStatistics(context)->frames.acquires);
+    TEST_ASSERT_EQUAL(releases_before + 1, HyphaIpGetStatistics(context)->frames.releases);
+
+    // No frame was parsed, so no MAC or IPv4 receive counters may advance.
+    TEST_ASSERT_EQUAL(mac_rx_before, HyphaIpGetStatistics(context)->counter.mac.rx.count);
+    TEST_ASSERT_EQUAL(ipv4_rx_before, HyphaIpGetStatistics(context)->counter.ipv4.rx.count);
 }
 
 void hyphaip_test_TransmitOneFrame(void) {

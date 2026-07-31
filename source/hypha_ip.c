@@ -74,7 +74,7 @@ bool HyphaIpIsLimitedBroadcastIPv4Address(HyphaIpIPv4Address_t address) {
 }
 
 #if (HYPHA_IP_USE_IP_FILTER == 1)
-HyphaIpStatus_e HyphaIpPopulateIPv4Filter(HyphaIpContext_t context, size_t len, HyphaIpIPv4Address_t addresses[len]) {
+HyphaIpStatus_e HyphaIpPopulateIPv4Filter(HyphaIpContext_t context, size_t len, HyphaIpIPv4Address_t addresses[]) {
     if (context == nullptr) {
         return HyphaIpStatusInvalidContext;
     }
@@ -130,8 +130,8 @@ bool HyphaIpIsPermittedIPv4Address(HyphaIpContext_t context, HyphaIpIPv4Address_
         return true;  // filtering is not enabled, so all addresses are allowed
     }
     HYPHA_IP_PRINT(context, HyphaIpPrintLevelDebug, HyphaIpPrintLayerIPv4,
-                   "Checking if " PRIuIPv4Address " is in the filter table\r\n", address.a, address.b, address.c,
-                   address.d);
+                   "Checking if " PRIuIPv4Address " is in the filter table\r\n", (int)address.a, (int)address.b,
+                   (int)address.c, (int)address.d);
     // TODO improve the performance of this function by using an AVL or something similar
     // we assume there will be a small CPU penalty, these platforms can not tolerate a large memory penalty
     for (size_t i = 0; i < HYPHA_IP_IPv4_FILTER_TABLE_SIZE; i++) {
@@ -141,8 +141,8 @@ bool HyphaIpIsPermittedIPv4Address(HyphaIpContext_t context, HyphaIpIPv4Address_
         }
     }
     HYPHA_IP_PRINT(context, HyphaIpPrintLevelError, HyphaIpPrintLayerIPv4,
-                   "Address " PRIuIPv4Address " is not in the filter table\r\n", address.a, address.b, address.c,
-                   address.d);
+                   "Address " PRIuIPv4Address " is not in the filter table\r\n", (int)address.a, (int)address.b,
+                   (int)address.c, (int)address.d);
     return false;  // not found in the filter table
 }
 #endif  // HYPHA_IP_USE_IP_FILTER

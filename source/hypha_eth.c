@@ -70,7 +70,7 @@ bool HyphaIpIsPermittedEthernetAddress(HyphaIpContext_t context, HyphaIpEthernet
 }
 
 HyphaIpStatus_e HyphaIpPopulateEthernetFilter(HyphaIpContext_t context, size_t len,
-                                              HyphaIpEthernetAddress_t filters[len]) {
+                                               HyphaIpEthernetAddress_t filters[]) {
     if (context == nullptr) {
         return HyphaIpStatusInvalidContext;
     }
