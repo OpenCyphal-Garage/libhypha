@@ -63,7 +63,7 @@ HyphaIpStatus_e HyphaIpTransmitUdpDatagram(HyphaIpContext_t context, HyphaIpMeta
             // compute the checksum over the pseudo header and the fragment
             HyphaIpSpan_t header_span = {&pseudo_header, sizeof(pseudo_header), HyphaIpSpanTypeUint8_t};
             // compute the checksum over the header and the fragment
-            uint16_t checksum = ~HyphaIpComputeChecksum(header_span, fragment);
+            uint16_t checksum = (uint16_t)(~HyphaIpComputeChecksum(header_span, fragment));
             // TODO write the checksum (Host order) back into the udp_header
             (void)checksum;  // suppress unused variable warning
         }
