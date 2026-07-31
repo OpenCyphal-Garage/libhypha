@@ -104,9 +104,11 @@ HyphaIpStatus_e HyphaIpRunOnce(HyphaIpContext_t context) {
     // receive a frame from the ethernet driver
     status = context->external.receive(context->theirs, frame);
     HYPHA_IP_REPORT(context, status);
-    // receive the frame with the stack
-    status = HyphaIpEthernetReceiveFrame(context, frame);
-    HYPHA_IP_REPORT(context, status);
+    if (HyphaIpIsSuccess(status)) {
+        // receive the frame with the stack
+        status = HyphaIpEthernetReceiveFrame(context, frame);
+        HYPHA_IP_REPORT(context, status);
+    }
     // release the frame back to the client
     status = context->external.release(context->theirs, frame);
     HYPHA_IP_REPORT(context, status);

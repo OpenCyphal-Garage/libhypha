@@ -112,7 +112,7 @@ typedef enum HyphaIpEtherType : uint16_t {
 #define HYPHA_IP_VLAN_ID 1
 #endif
 
-#if (__STDC_VERSION__ != 202311L)
+#if !defined(__cplusplus) && (__STDC_VERSION__ != 202311L)
 #ifndef nullptr
 /// Define nullptr if not already defined
 #define nullptr NULL
@@ -687,7 +687,7 @@ HyphaIpStatus_e HyphaIpPopulateArpTable(HyphaIpContext_t context, size_t len, Hy
 /// @param filters The array of Ethernet addresses to filter on.
 /// @return HyphaIpStatus_e
 HyphaIpStatus_e HyphaIpPopulateEthernetFilter(HyphaIpContext_t context, size_t len,
-                                              HyphaIpEthernetAddress_t filters[len]);
+                                               HyphaIpEthernetAddress_t filters[]);
 
 /// @brief Populates entries in the software IPv4 Allow Filter. A
 /// @warning By calling this, the IPv4 Filter will be enabled, and all IPv4 packets will be filtered, regardless of
@@ -696,7 +696,7 @@ HyphaIpStatus_e HyphaIpPopulateEthernetFilter(HyphaIpContext_t context, size_t l
 /// @param len The number of entries in the provided filter.
 /// @param filters The array of IPv4 addresses to filter on.
 /// @return HyphaIpStatus_e
-HyphaIpStatus_e HyphaIpPopulateIPv4Filter(HyphaIpContext_t context, size_t len, HyphaIpIPv4Address_t filters[len]);
+HyphaIpStatus_e HyphaIpPopulateIPv4Filter(HyphaIpContext_t context, size_t len, HyphaIpIPv4Address_t filters[]);
 
 /// Sends an ARP Announcement (a gratuitous ARP request for self)
 /// @param[in] context The opaque context

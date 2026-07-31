@@ -40,6 +40,7 @@ extern void hyphaip_test_PrepareMulticast(void);
 extern void hyphaip_test_BadRunOnce(void);
 extern void hyphaip_test_CheckOffsets(void);
 extern void hyphaip_test_ReceiveOneFrame(void);
+extern void hyphaip_test_RunOnceReceiveFailure(void);
 extern void hyphaip_test_TransmitOneFrame(void);
 extern void hyphaip_test_TransmitReceiveLocalhost(void);
 extern void hyphaip_test_ReceiveOneLargeFrame(void);
@@ -110,6 +111,7 @@ int main(void) {
     RUN_TEST(hyphaip_test_PrepareMulticast);
     RUN_TEST(hyphaip_test_PopulateIpFilter);
     RUN_TEST(hyphaip_test_ReceiveOneFrame);
+    RUN_TEST(hyphaip_test_RunOnceReceiveFailure);
     RUN_TEST(hyphaip_test_TransmitOneFrame);
     RUN_TEST(hyphaip_test_TransmitReceiveLocalhost);
     // RUN_TEST(hyphaip_test_ReceiveOneLargeFrame);
