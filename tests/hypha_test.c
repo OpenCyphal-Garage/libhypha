@@ -248,10 +248,14 @@ int printer(HyphaIpExternalContext_t mine, char const *const format, ...) {
     TEST_ASSERT_NOT_NULL(format);
     va_list args;
     va_start(args, format);
+#if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wformat-nonliteral"
+#endif
     int ret = vprintf(format, args);
+#if defined(__clang__)
 #pragma clang diagnostic pop
+#endif
     va_end(args);
     return ret;
 }
