@@ -28,13 +28,13 @@ uint16_t HyphaIpComputeChecksum(HyphaIpSpan_t header_span, HyphaIpSpan_t payload
     // printf("intermediate sum=%08x\r\n", sum);
     // perform the overflow reduction
     do {
-        lss = (sum & 0x0000FFFFU) >> 0u;
-        mss = (sum & 0xFFFF0000U) >> 16u;
+        lss = (uint16_t)((sum & 0x0000FFFFU) >> 0u);
+        mss = (uint16_t)((sum & 0xFFFF0000U) >> 16u);
         // printf("MSS=%04x LSS=%04X\r\n", mss, lss);
         sum = lss + mss;
         // printf("Added Sum=%08x\r\n", sum);
     } while (mss > 0);  // while it overflows, repeat
-    lss = (sum & 0x0000FFFFU) >> 0;
+    lss = (uint16_t)((sum & 0x0000FFFFU) >> 0);
     // printf("result = %04x\r\n", lss);
     return lss;
 }

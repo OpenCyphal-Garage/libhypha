@@ -65,7 +65,7 @@ HyphaIpStatus_e HyphaIpTransmitIcmpEchoRequest(HyphaIpContext_t context, HyphaIp
     HyphaIpSpan_t icmp_span = {
         .pointer = icmp_header_ptr, .count = (uint32_t)icmp_packet_size, .type = HyphaIpSpanTypeUint8_t};
     HyphaIpSpan_t empty_span = HYPHA_IP_DEFAULT_SPAN;
-    uint16_t checksum = ~HyphaIpComputeChecksum(icmp_span, empty_span);
+    uint16_t checksum = (uint16_t)(~HyphaIpComputeChecksum(icmp_span, empty_span));
 
     // Write checksum back to frame (network byte order)
     uint16_t *checksum_ptr = (uint16_t *)(icmp_header_ptr + offsetof(HyphaIpICMPHeader_t, checksum));
@@ -167,7 +167,7 @@ HyphaIpStatus_e HyphaIpIcmpReceivePacket(HyphaIpContext_t context, HyphaIpIPv4He
         // Compute checksum for reply
         HyphaIpSpan_t reply_icmp_span = {
             .pointer = reply_icmp_ptr, .count = (uint32_t)icmp_packet_size, .type = HyphaIpSpanTypeUint8_t};
-        uint16_t reply_checksum = ~HyphaIpComputeChecksum(reply_icmp_span, empty_span);
+        uint16_t reply_checksum = (uint16_t)(~HyphaIpComputeChecksum(reply_icmp_span, empty_span));
         uint16_t *reply_checksum_ptr = (uint16_t *)(reply_icmp_ptr + offsetof(HyphaIpICMPHeader_t, checksum));
         *reply_checksum_ptr = reply_checksum;
 

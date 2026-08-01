@@ -1647,7 +1647,7 @@ void hyphaip_test_IcmpEchoReplyReceive(void) {
     size_t icmp_size = sizeof(HyphaIpICMPHeader_t) + 4 + 32;
     HyphaIpSpan_t icmp_span = {.pointer = icmp_ptr, .count = (uint32_t)icmp_size, .type = HyphaIpSpanTypeUint8_t};
     HyphaIpSpan_t empty = HYPHA_IP_DEFAULT_SPAN;
-    *checksum_ptr = ~HyphaIpComputeChecksum(icmp_span, empty);
+    *checksum_ptr = (uint16_t)(~HyphaIpComputeChecksum(icmp_span, empty));
 
     // Process the packet
     HyphaIpStatus_e status = HyphaIpIcmpReceivePacket(context, &ip_header, 100, frame);
@@ -1719,7 +1719,7 @@ void hyphaip_test_IcmpEchoRequestReceiveAndReply(void) {
     size_t icmp_size = sizeof(HyphaIpICMPHeader_t) + 4 + 32;
     HyphaIpSpan_t icmp_span = {.pointer = icmp_ptr, .count = (uint32_t)icmp_size, .type = HyphaIpSpanTypeUint8_t};
     HyphaIpSpan_t empty = HYPHA_IP_DEFAULT_SPAN;
-    *checksum_ptr = ~HyphaIpComputeChecksum(icmp_span, empty);
+    *checksum_ptr = (uint16_t)(~HyphaIpComputeChecksum(icmp_span, empty));
 
     // Process the request - should generate a reply
     uint64_t tx_count_before = HyphaIpGetStatistics(context)->counter.icmp.tx.count;

@@ -36,10 +36,10 @@ uint32_t HyphaIpIPv4AddressToValue(HyphaIpIPv4Address_t ipv4) {
 
 HyphaIpIPv4Address_t HyphaIpValueToIPv4Address(uint32_t value) {
     HyphaIpIPv4Address_t ipv4;
-    ipv4.a = (value >> 24) & 0xFFU;
-    ipv4.b = (value >> 16) & 0xFFU;
-    ipv4.c = (value >> 8) & 0xFFU;
-    ipv4.d = value & 0xFFU;
+    ipv4.a = (uint8_t)((value >> 24) & 0xFFU);
+    ipv4.b = (uint8_t)((value >> 16) & 0xFFU);
+    ipv4.c = (uint8_t)((value >> 8) & 0xFFU);
+    ipv4.d = (uint8_t)(value & 0xFFU);
     return ipv4;
 }
 
@@ -356,7 +356,7 @@ HyphaIpStatus_e HyphaIpIPv4TransmitPacket(HyphaIpContext_t context, HyphaIpEther
         HyphaIpSpan_t ip_header_span = HyphaIpSpanIpHeader(frame);
         HyphaIpSpan_t ip_payload_span = HYPHA_IP_DEFAULT_SPAN;
         // compute the IP checksum (and save the 1's compliment)
-        ip_header.checksum = ~HyphaIpComputeChecksum(ip_header_span, ip_payload_span);
+        ip_header.checksum = (uint16_t)(~HyphaIpComputeChecksum(ip_header_span, ip_payload_span));
         HyphaIpUpdateIpChecksumInFrame(frame, ip_header.checksum);
     } else {
         // maybe hardware will do this for us? leave it as 0
