@@ -63,7 +63,7 @@ HyphaIpStatus_e HyphaIpTransmitIcmpEchoRequest(HyphaIpContext_t context, HyphaIp
 
     // Compute ICMP checksum over the entire ICMP packet
     HyphaIpSpan_t icmp_span = {
-        .pointer = icmp_header_ptr, .count = (uint32_t)icmp_packet_size, .type = HyphaIpSpanTypeUint8_t};
+        .pointer = icmp_header_ptr, .count = (uint32_t)(icmp_packet_size & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint8_t};
     HyphaIpSpan_t empty_span = HYPHA_IP_DEFAULT_SPAN;
     uint16_t checksum = (uint16_t)(~HyphaIpComputeChecksum(icmp_span, empty_span));
 
@@ -80,7 +80,7 @@ HyphaIpStatus_e HyphaIpTransmitIcmpEchoRequest(HyphaIpContext_t context, HyphaIp
 
     // Transmit via IP layer
     HyphaIpSpan_t icmp_packet_span = {
-        .pointer = icmp_header_ptr, .count = (uint32_t)icmp_packet_size, .type = HyphaIpSpanTypeUint8_t};
+        .pointer = icmp_header_ptr, .count = (uint32_t)(icmp_packet_size & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint8_t};
 
     HyphaIpStatus_e status =
         HyphaIpIPv4TransmitPacket(context, frame, &metadata, HyphaIpProtocol_ICMP, icmp_packet_span);
@@ -110,7 +110,7 @@ HyphaIpStatus_e HyphaIpIcmpReceivePacket(HyphaIpContext_t context, HyphaIpIPv4He
     // Verify checksum
     size_t icmp_packet_size = ip_header->length - sizeof(HyphaIpIPv4Header_t);
     HyphaIpSpan_t icmp_span = {
-        .pointer = icmp_header_ptr, .count = (uint32_t)icmp_packet_size, .type = HyphaIpSpanTypeUint8_t};
+        .pointer = icmp_header_ptr, .count = (uint32_t)(icmp_packet_size & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint8_t};
     HyphaIpSpan_t empty_span = HYPHA_IP_DEFAULT_SPAN;
     uint16_t computed_checksum = HyphaIpComputeChecksum(icmp_span, empty_span);
 
@@ -166,7 +166,7 @@ HyphaIpStatus_e HyphaIpIcmpReceivePacket(HyphaIpContext_t context, HyphaIpIPv4He
 
         // Compute checksum for reply
         HyphaIpSpan_t reply_icmp_span = {
-            .pointer = reply_icmp_ptr, .count = (uint32_t)icmp_packet_size, .type = HyphaIpSpanTypeUint8_t};
+            .pointer = reply_icmp_ptr, .count = (uint32_t)(icmp_packet_size & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint8_t};
         uint16_t reply_checksum = (uint16_t)(~HyphaIpComputeChecksum(reply_icmp_span, empty_span));
         uint16_t *reply_checksum_ptr = (uint16_t *)(reply_icmp_ptr + offsetof(HyphaIpICMPHeader_t, checksum));
         *reply_checksum_ptr = reply_checksum;
@@ -180,7 +180,7 @@ HyphaIpStatus_e HyphaIpIcmpReceivePacket(HyphaIpContext_t context, HyphaIpIPv4He
 
         // Transmit reply via IP layer
         HyphaIpSpan_t reply_span = {
-            .pointer = reply_icmp_ptr, .count = (uint32_t)icmp_packet_size, .type = HyphaIpSpanTypeUint8_t};
+            .pointer = reply_icmp_ptr, .count = (uint32_t)(icmp_packet_size & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint8_t};
 
         HyphaIpStatus_e status =
             HyphaIpIPv4TransmitPacket(context, reply_frame, &reply_metadata, HyphaIpProtocol_ICMP, reply_span);
@@ -216,7 +216,7 @@ HyphaIpStatus_e HyphaIpIcmpReceivePacket(HyphaIpContext_t context, HyphaIpIPv4He
             size_t echo_data_size = icmp_packet_size - sizeof(HyphaIpICMPHeader_t) - sizeof(uint16_t) * 2;
             uint8_t *data_ptr = icmp_header_ptr + sizeof(HyphaIpICMPHeader_t) + sizeof(uint16_t) * 2;
             HyphaIpSpan_t data_span = {
-                .pointer = data_ptr, .count = (uint32_t)echo_data_size, .type = HyphaIpSpanTypeUint8_t};
+                .pointer = data_ptr, .count = (uint32_t)(echo_data_size & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint8_t};
 
             return context->external.receive_icmp(context->theirs, &metadata, data_span);
         }

@@ -30,7 +30,7 @@ HyphaIpStatus_e HyphaIpTransmitUdpDatagram(HyphaIpContext_t context, HyphaIpMeta
         size_t remaining = limit - offset;
         size_t chunk = (remaining <= HYPHA_IP_MAX_UDP_PAYLOAD_SIZE) ? remaining : HYPHA_IP_MAX_UDP_PAYLOAD_SIZE;
         uint8_t* tmp = &((uint8_t*)span.pointer)[offset];
-        HyphaIpSpan_t fragment = {.pointer = tmp, .count = (uint32_t)chunk, .type = HyphaIpSpanTypeUint8_t};
+        HyphaIpSpan_t fragment = {.pointer = tmp, .count = (uint32_t)(chunk & 0x0FFFFFFFU), .type = HyphaIpSpanTypeUint8_t};
         HYPHA_IP_PRINT(context, HyphaIpPrintLevelInfo, HyphaIpPrintLayerUDP,
                        "Transmitting UDP Datagram Fragment: " PRIuSpan "\r\n", fragment.pointer, fragment.count,
                        fragment.type);
@@ -122,7 +122,7 @@ HyphaIpStatus_e HyphaIpUdpReceiveDatagram(HyphaIpContext_t context, HyphaIpIPv4H
         HyphaIpSpan_t header_span = {&pseudo_header, sizeof(pseudo_header), HyphaIpSpanTypeUint8_t};
         // can't trust the length, yet. compute from IP header minus header
         payload_span.count =
-            (ip_header->length - sizeof(HyphaIpIPv4Header_t)) / sizeof(uint16_t);  // TODO this needs a unit test
+            (uint32_t)(((ip_header->length - sizeof(HyphaIpIPv4Header_t)) / sizeof(uint16_t)) & 0x0FFFFFFFU);  // TODO this needs a unit test
 
         HyphaIpSpanPrint(context, header_span);
         HyphaIpSpanPrint(context, payload_span);
@@ -155,7 +155,7 @@ HyphaIpStatus_e HyphaIpUdpReceiveDatagram(HyphaIpContext_t context, HyphaIpIPv4H
                                   .destination_port = udp_header.destination_port,
                                   .timestamp = timestamp};
     // limit to what we're actually processing
-    payload_span.count = udp_header.length - sizeof(HyphaIpUDPHeader_t);
+    payload_span.count = (uint32_t)((udp_header.length - sizeof(HyphaIpUDPHeader_t)) & 0x0FFFFFFFU);
     payload_span.type = HyphaIpSpanTypeUint8_t;
     // call the listener
     return context->external.receive_udp(context->theirs, &metadata, payload_span);

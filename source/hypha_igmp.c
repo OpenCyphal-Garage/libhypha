@@ -39,7 +39,7 @@ HYPHA_INTERNAL HyphaIpStatus_e HyphaIpIgmpPacket(HyphaIpContext_t context, Hypha
     // create a span over the IGMP packet
     HyphaIpSpan_t igmp_span = {
         .pointer = &igmp_packet,
-        .count = sizeof(HyphaIpIgmpPacket_t),
+        .count = (uint32_t)(sizeof(HyphaIpIgmpPacket_t) & 0x0FFFFFFFU),
         .type = HyphaIpSpanTypeUint8_t,
     };
     // create a null span for the payload

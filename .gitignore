@@ -33,3 +33,4 @@
 build/
 *.profdata
 *.profraw
+build*/
