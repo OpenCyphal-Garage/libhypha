@@ -332,9 +332,6 @@ bool HyphaIpIsSameEthernetAddress(HyphaIpEthernetAddress_t mac1, HyphaIpEthernet
 /// @return True if the MAC address is a local Ethernet address, false otherwise
 bool HyphaIpIsLocalEthernetAddress(HyphaIpEthernetAddress_t mac);
 
-/// @return True if the MAC is a multicast mac address, false otherwise
-bool HyphaIpIsMulticastEthernetAddress(HyphaIpEthernetAddress_t mac);
-
 /// @return True if the IP addresses are the same.
 bool HyphaIpIsSameIPv4Address(HyphaIpIPv4Address_t a, HyphaIpIPv4Address_t b);
 
@@ -601,26 +598,11 @@ HyphaIpStatus_e HyphaIpUdpReceiveDatagram(HyphaIpContext_t context, HyphaIpIPv4H
 HyphaIpStatus_e HyphaIpArpProcessPacket(HyphaIpContext_t context, HyphaIpEthernetFrame_t *frame,
                                         HyphaIpTimestamp_t timestamp);
 
-/// @brief Sends an ARP Announcement (request for itself)
-/// @param context The Hypha IP context
-/// @return HyphaIpStatus_e The status of the operation.
-HyphaIpStatus_e HyphaIpArpAnnouncement(HyphaIpContext_t context);
-
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 // ICMP
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
-#if defined(HYPHA_IP_USE_ICMP) || defined(HYPHA_IP_USE_ICMPv6)
-
-/// @brief Transmits an ICMP Echo Request (ping)
-/// @param context The Hypha IP context
-/// @param destination The destination IPv4 address
-/// @param identifier The identifier to match request and reply
-/// @param sequence The sequence number for this ping
-/// @param data_size The size of data payload (max 56 bytes)
-/// @return HyphaIpStatus_e The status of the operation.
-HyphaIpStatus_e HyphaIpTransmitIcmpEchoRequest(HyphaIpContext_t context, HyphaIpIPv4Address_t destination,
-                                               uint16_t identifier, uint16_t sequence, size_t data_size);
+#if defined(HYPHA_IP_USE_ICMP)
 
 /// @brief Processes an incoming ICMP packet
 /// @param context The Hypha IP context
