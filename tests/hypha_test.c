@@ -358,6 +358,8 @@ void hyphaip_test_Constants(void) {
 
     TEST_ASSERT_TRUE(HyphaIpIsSuccess(HyphaIpStatusOk));
     TEST_ASSERT_TRUE(HyphaIpIsFailure(HyphaIpStatusFailure));
+    TEST_ASSERT_TRUE(HyphaIpIsFailure(HyphaIpStatusNotAvailable));
+    TEST_ASSERT_EQUAL(-29, HyphaIpStatusNotAvailable);
 
     HyphaIpIPv4Address_t addr = HyphaIpValueToIPv4Address(0x7f000001);
     TEST_ASSERT_EQUAL_MEMORY_ARRAY(&hypha_ip_localhost, &addr, sizeof(HyphaIpIPv4Address_t), 1);

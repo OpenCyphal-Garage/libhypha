@@ -372,6 +372,7 @@ typedef enum HyphaIpStatus {
     HyphaIpStaticVLANFiltered = -26,             ///<  The VLAN ID was filtered out
     HyphaIpStatusIPv4PacketTooLarge = -27,       ///<  The IPv4 packet was too large to be processed
     HyphaIpStatusUdpDatagramTooLarge = -28,      ///<  The UDP datagram was too large to be processed
+    HyphaIpStatusNotAvailable = -29,             ///<  The requested resource is not available at this time
 } HyphaIpStatus_e;
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -686,8 +687,7 @@ HyphaIpStatus_e HyphaIpPopulateArpTable(HyphaIpContext_t context, size_t len, Hy
 /// @param len The number of entries in the provided filter
 /// @param filters The array of Ethernet addresses to filter on.
 /// @return HyphaIpStatus_e
-HyphaIpStatus_e HyphaIpPopulateEthernetFilter(HyphaIpContext_t context, size_t len,
-                                               HyphaIpEthernetAddress_t filters[]);
+HyphaIpStatus_e HyphaIpPopulateEthernetFilter(HyphaIpContext_t context, size_t len, HyphaIpEthernetAddress_t filters[]);
 
 /// @brief Populates entries in the software IPv4 Allow Filter. A
 /// @warning By calling this, the IPv4 Filter will be enabled, and all IPv4 packets will be filtered, regardless of
