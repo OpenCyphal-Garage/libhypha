@@ -3,9 +3,10 @@
 /// The Hypha IP Printing implementation.
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
+#include <inttypes.h>
+#include <stdint.h>
+
 #include "hypha_ip/hypha_internal.h"
-#include "inttypes.h"
-#include "stdint.h"
 
 void HyphaIpPrintArray64(HyphaIpContext_t context, size_t len, uint64_t data[]) {
     HyphaIpPrinter_f printer = context->external.print;
